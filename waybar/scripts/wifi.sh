@@ -8,18 +8,22 @@ say() { local b=${2//&/&amp;}; b=${b//</&lt;}; notify-send -a Wi-Fi -- "$1" "${b
 
 # Network names are untrusted: anyone nearby can broadcast any bytes. They are read as hex so
 # they cannot forge rows, and names with control characters are skipped.
-# in:  IN-USE:SIGNAL:SECURITY:SSID-HEX (nmcli -t)
-# out: tab-separated active, signal, security, ssid. One row per name, current first, then strongest.
+# in:  IN-USE:SIGNAL:SECURITY:SSID-HEX:BSSID (nmcli -t)
+# out: tab-separated active, signal, kind, bssid, ssid. Current first, then strongest.
+# One row per name and kind of security, so an open copy of a protected network stays visible.
 parse() {
-    local line use sig sec hex ssid
+    local line use sig sec hex bssid ssid kind
     while IFS= read -r line; do
-        use=${line%%:*}; line=${line#*:}; sig=${line%%:*}; line=${line#*:}; sec=${line%%:*}; hex=${line#*:}
+        use=${line%%:*}; line=${line#*:}; sig=${line%%:*}; line=${line#*:}; sec=${line%%:*}; line=${line#*:}
+        hex=${line%%:*}; bssid=${line#*:}; bssid=${bssid//\\/}
         [[ $sig =~ ^[0-9]{1,3}$ && $hex =~ ^([0-9A-Fa-f]{2})+$ ]] || continue
+        [[ $bssid =~ ^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$ ]] || continue
         [[ $hex =~ ^(..)*([01].|7[Ff]) ]] && continue
         printf -v ssid '%b' "$(sed 's/../\\x&/g' <<<"$hex")"
         [[ $use == '*' ]] && use=1 || use=0
-        printf '%s\t%s\t%s\t%s\n' "$use" "$sig" "${sec:-open}" "$ssid"
-    done | sort -t$'\t' -k1,1nr -k2,2nr | awk -F'\t' '!seen[$4]++'
+        case $sec in *802.1X*) kind=enterprise ;; *WPA*|*WEP*) kind=password ;; *) kind=open ;; esac
+        printf '%s\t%s\t%s\t%s\t%s\n' "$use" "$sig" "$kind" "$bssid" "$ssid"
+    done | sort -t$'\t' -k1,1nr -k2,2nr | awk -F'\t' '!seen[$3 FS $5]++'
 }
 [[ $1 == --list ]] && { parse; exit; }
 
@@ -41,15 +45,16 @@ scan() {
 rm -f "$tmp/done"; scan auto & bg=$!
 while :; do
     rm -f "$tmp/pid"; msg=(); [[ -n $bg ]] && msg=(-mesg "Scanning…")
-    mapfile -t nets < <(nmcli -t -f IN-USE,SIGNAL,SECURITY,SSID-HEX dev wifi list --rescan no | parse)
+    mapfile -t nets < <(nmcli -t -f IN-USE,SIGNAL,SECURITY,SSID-HEX,BSSID dev wifi list --rescan no | parse)
     rows=()
     for n in "${nets[@]}"; do
-        IFS=$'\t' read -r use sig sec ssid <<<"$n"
+        IFS=$'\t' read -r use sig kind bssid ssid <<<"$n"
         [[ $sig =~ ^[0-9]{1,3}$ ]] || sig=0
         if   (( sig >= 80 )); then i=$'\U000f0928'; elif (( sig >= 60 )); then i=$'\U000f0925'
         elif (( sig >= 40 )); then i=$'\U000f0922'; elif (( sig >= 20 )); then i=$'\U000f091f'
         else i=$'\U000f092f'; fi
         mark=""; (( use )) && mark=$'   \U000f012c'
+        [[ $kind == open ]] && mark="  · open$mark"
         rows+=("$i"$'\u2002\u2002'"$ssid$mark")
     done
     n=${#rows[@]}
@@ -66,30 +71,43 @@ while :; do
     break
 done
 
-IFS=$'\t' read -r use sig sec ssid <<<"${nets[pick]}"
+IFS=$'\t' read -r use sig kind bssid ssid <<<"${nets[pick]}"
 if (( use )); then
     [[ $(printf 'Cancel\nDisconnect\n' | menu -mesg "Connected") == Disconnect ]] &&
         nmcli dev disconnect "$(nmcli -t -f DEVICE,TYPE dev | awk -F: '$2=="wifi"{print $1; exit}')"
     exit
 fi
 
-# Saved network: reuse its profile
+# Saved network: reuse its profile, but only if it has the kind of security that was picked
 while read -r uuid; do
     if [[ $(nmcli -g 802-11-wireless.ssid con show "$uuid") == "$ssid" ]]; then
+        case $(nmcli -g 802-11-wireless-security.key-mgmt con show "$uuid") in
+            ""|owe) saved=open ;; *eap*|ieee8021x) saved=enterprise ;; *) saved=password ;;
+        esac
+        [[ $saved == "$kind" ]] || continue
         err=$(nmcli -w 30 con up "$uuid" 2>&1) && say "Connected" "$ssid" || say "Couldn't connect to $ssid" "$err"
         exit
     fi
 done < <(nmcli -t -f UUID,TYPE con show | awk -F: '$2=="802-11-wireless"{print $1}')
 
-case "$sec" in
-    *802.1X*) say "$ssid needs a work or school login" "Set it up in Network settings"; exec nm-connection-editor ;;
-    open|OWE) pw="" ;;
+case "$kind" in
+    enterprise) say "$ssid needs a work or school login" "Set it up in Network settings"; exec nm-connection-editor ;;
+    open)
+        warn="Open network: no password, and anyone could be running it."
+        for n in "${nets[@]}"; do
+            IFS=$'\t' read -r _ _ k _ other <<<"$n"
+            [[ $other == "$ssid" && $k != open ]] && warn="Warning: a protected network has this same name. This open one may be a fake."
+        done
+        [[ $(printf 'Cancel\nJoin anyway\n' | menu -mesg "$warn") == "Join anyway" ]] || exit 0
+        pw="" ;;
     *) pw=$(rofi -dmenu -password -theme "$theme" -theme-str "$style"' mainbox { children: [ message, inputbar ]; } inputbar { children: [ entry ]; padding: 8px 10px; } entry { placeholder: "Password"; placeholder-color: #7f849c; }' -mesg "Password required" </dev/null) || exit 0
        [[ -n $pw ]] || exit 0 ;;
 esac
 # Password goes through stdin so it never appears in the process list
 before=$(nmcli -t -f UUID con show)
-if err=$(nmcli -w 30 --ask dev wifi connect "$ssid" <<<"$pw" 2>&1); then
+if err=$(nmcli -w 30 --ask dev wifi connect "$ssid" bssid "$bssid" <<<"$pw" 2>&1); then
+    # Joined the exact access point that was picked; now let the saved profile roam to others
+    nmcli -t -f UUID con show | grep -vxF "$before" | while read -r u; do nmcli con modify "$u" 802-11-wireless.bssid ""; done
     say "Connected" "$ssid"
 else
     # don't keep a half-made profile with a wrong password
