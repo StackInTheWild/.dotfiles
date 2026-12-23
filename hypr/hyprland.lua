@@ -169,5 +169,6 @@ hl.window_rule({
     no_focus = true,
 })
 hl.layer_rule({ name = "bar-blur", match = { namespace = "^waybar$" }, blur = true, ignore_alpha = 0.2 })
+hl.layer_rule({ name = "calendar-blur", match = { namespace = "^calendar$" }, blur = true, ignore_alpha = 0.2 })
 hl.layer_rule({ name = "menu-blur", match = { namespace = "^rofi$" }, blur = true, ignore_alpha = 0.2 })
 hl.window_rule({ name = "editor-workspace", match = { class = "^dev\\.dotfiles\\.editor$" }, workspace = "3 silent" })

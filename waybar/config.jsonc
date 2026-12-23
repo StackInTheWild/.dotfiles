@@ -37,8 +37,8 @@
 
     "clock": {
         "format": "{:%a %d %b   %H:%M}",
-        "tooltip-format": "<tt>{calendar}</tt>",
-        "calendar": { "format": { "today": "<span color='#b4befe'><b>{}</b></span>" } }
+        "tooltip-format": "{:%A %d %B %Y}",
+        "on-click": "$HOME/.config/waybar/scripts/calendar.py"
     },
 
     // Only while a tunnel is up
