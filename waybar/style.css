@@ -1,0 +1,153 @@
+/* GNOME-style Waybar */
+
+* {
+    font-family: "Cantarell", "Noto Sans", sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+}
+
+window#waybar {
+    background-color: rgba(30, 30, 30, 0.95);
+    color: #ffffff;
+    border: none;
+}
+
+window#waybar.hidden {
+    opacity: 0.0;
+}
+
+/* Reset all modules */
+#workspaces,
+#clock,
+#battery,
+#network,
+#pulseaudio,
+#tray,
+#custom-power {
+    padding: 0 12px;
+    margin: 0;
+    background: transparent;
+    color: #ffffff;
+}
+
+/* Workspaces - GNOME style pills */
+#workspaces {
+    padding: 0 4px;
+}
+
+#workspaces button {
+    padding: 4px 12px;
+    margin: 4px 2px;
+    border-radius: 20px;
+    background-color: transparent;
+    color: rgba(255, 255, 255, 0.7);
+    border: none;
+    min-width: 20px;
+    transition: all 0.2s ease;
+}
+
+#workspaces button:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+}
+
+#workspaces button.empty {
+    color: rgba(255, 255, 255, 0.3);
+}
+
+#workspaces button.active {
+    background-color: rgba(255, 255, 255, 0.2);
+    color: #ffffff;
+    font-weight: bold;
+}
+
+#workspaces button.urgent {
+    background-color: rgba(224, 27, 36, 0.8);
+    color: #ffffff;
+}
+
+/* Clock - centered GNOME style */
+#clock {
+    font-weight: 600;
+    padding: 0 16px;
+}
+
+/* System tray */
+#tray {
+    padding: 0 8px;
+}
+
+#tray > .passive {
+    -gtk-icon-effect: dim;
+}
+
+#tray > .needs-attention {
+    -gtk-icon-effect: highlight;
+}
+
+/* Network */
+#network {
+    padding: 0 10px;
+}
+
+#network.disconnected {
+    color: rgba(255, 255, 255, 0.5);
+}
+
+/* Audio */
+#pulseaudio {
+    padding: 0 10px;
+}
+
+#pulseaudio.muted {
+    color: rgba(255, 255, 255, 0.5);
+}
+
+/* Battery */
+#battery {
+    padding: 0 10px;
+}
+
+#battery.charging, #battery.plugged {
+    color: #57e389;
+}
+
+#battery.warning:not(.charging) {
+    color: #f9e2af;
+}
+
+#battery.critical:not(.charging) {
+    color: #ed333b;
+    animation: blink 1s linear infinite;
+}
+
+@keyframes blink {
+    to {
+        color: #ffffff;
+    }
+}
+
+/* Power button */
+#custom-power {
+    padding: 0 14px 0 10px;
+    color: rgba(255, 255, 255, 0.9);
+}
+
+#custom-power:hover {
+    color: #ed333b;
+}
+
+/* Tooltip styling */
+tooltip {
+    background-color: rgba(30, 30, 30, 0.95);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+    padding: 8px;
+}
+
+tooltip label {
+    color: #ffffff;
+}
