@@ -39,7 +39,7 @@ window#waybar {
 #custom-vpn, #pulseaudio, #network, #custom-battery,
 #custom-more, #custom-lock, #custom-power, #tray { padding: 0 9px; }
 
-#custom-vpn, #pulseaudio, #custom-more, #custom-lock, #custom-power { font-size: 16px; }
+#custom-vpn, #custom-more, #custom-lock, #custom-power { font-size: 16px; }
 
 #network.disconnected, #network.disabled, #pulseaudio.muted { color: @overlay1; }
 #network.linked { color: @yellow; }

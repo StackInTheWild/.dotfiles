@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Firefox Developer Edition (private)
+Exec=/usr/lib/firefox-developer-edition/firefox --private-window
+Icon=firefox-developer-edition
+Terminal=false
+Categories=Network;WebBrowser;
+Keywords=private;incognito;

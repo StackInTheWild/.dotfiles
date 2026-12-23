@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Firefox (private)
+Exec=/usr/lib/firefox/firefox --private-window
+Icon=firefox
+Terminal=false
+Categories=Network;WebBrowser;
+Keywords=private;incognito;

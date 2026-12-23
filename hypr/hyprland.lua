@@ -14,6 +14,7 @@ local menu        = "rofi -show drun -theme ~/Repositories/.dotfiles/rofi/launch
 -- systemd restarts these if they crash and stops them at logout.
 hl.on("hyprland.start", function()
     hl.exec_cmd("systemctl --user start hyprpaper.service hypridle.service waybar.service")
+    hl.exec_cmd("systemd-run --user --collect --unit=volume-osd -p PartOf=graphical-session.target -p Restart=always -p RestartSec=2 ~/.config/hypr/volume-osd.py")
     -- Apps opened at login, each on its own workspace ("silent" = don't switch to it).
     -- Icons for these workspaces are in waybar/config.jsonc.
     hl.exec_cmd(terminal, { workspace = "1 silent" })
@@ -101,6 +102,7 @@ local function run(keys, cmd, opts) hl.bind(keys, hl.dsp.exec_cmd(cmd), opts) en
 run(mod .. "Return", terminal)
 run(mod .. "F", fileManager)
 run(mod .. "A", menu)
+run(mod .. "SHIFT + B", "firefox-developer-edition --private-window")
 -- Wallpaper: W = next, Shift+W = move this one out of the rotation
 run(mod .. "W", "~/.config/hypr/wallpaper.sh next")
 run(mod .. "SHIFT + W", "~/.config/hypr/wallpaper.sh reject")
@@ -130,8 +132,9 @@ hl.bind(mod .. "mouse:273", hl.dsp.window.resize(), { mouse = true })
 
 -- Media keys (also work on the lock screen)
 local held, once = { locked = true, repeating = true }, { locked = true }
-run("XF86AudioRaiseVolume", "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+", held)
-run("XF86AudioLowerVolume", "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-", held)
+local osd = "; systemctl --user kill -s USR1 --kill-whom=main volume-osd"  -- show the slider even at 0 or 100%
+run("XF86AudioRaiseVolume", "wpctl set-mute @DEFAULT_AUDIO_SINK@ 0; wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+" .. osd, held)
+run("XF86AudioLowerVolume", "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-" .. osd, held)
 run("XF86AudioMute", "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle", once)
 run("XF86AudioMicMute", "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle", once)
 run("XF86MonBrightnessUp", "brightnessctl s 5%+", held)
@@ -170,5 +173,6 @@ hl.window_rule({
 })
 hl.layer_rule({ name = "bar-blur", match = { namespace = "^waybar$" }, blur = true, ignore_alpha = 0.2 })
 hl.layer_rule({ name = "calendar-blur", match = { namespace = "^calendar$" }, blur = true, ignore_alpha = 0.2 })
+hl.layer_rule({ name = "osd-blur", match = { namespace = "^volume-osd$" }, blur = true, ignore_alpha = 0.2 })
 hl.layer_rule({ name = "menu-blur", match = { namespace = "^rofi$" }, blur = true, ignore_alpha = 0.2 })
 hl.window_rule({ name = "editor-workspace", match = { class = "^dev\\.dotfiles\\.editor$" }, workspace = "3 silent" })

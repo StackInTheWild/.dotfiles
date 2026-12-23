@@ -49,13 +49,16 @@
         "hide-empty-text": true
     },
 
-    // Only while muted
+    // Click mutes, scroll changes the volume, right-click opens the mixer
     "pulseaudio": {
-        "format": "",
-        "format-bluetooth": "",
-        "format-muted": "\udb81\udf5f",
-        "format-bluetooth-muted": "\udb81\udf5f",
-        "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
+        "format": "<span size='larger'>{icon}</span>\u2002\u2002{volume}%",
+        "format-muted": "<span size='larger'>\udb81\udf5f</span>\u2002\u2002{volume}%",
+        "format-icons": { "default": ["\udb81\udd7f", "\udb81\udd80", "\udb81\udd7e"] },
+        "tooltip-format": "{desc}\n{volume}%",
+        "scroll-step": 5,
+        "max-volume": 100,
+        "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
+        "on-click-right": "pavucontrol"
     },
 
     "network": {
