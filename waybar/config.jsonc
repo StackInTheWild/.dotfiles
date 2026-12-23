@@ -13,13 +13,14 @@
     // Only workspaces in use are listed
     "hyprland/workspaces": {
         "format": "{name}{icon}",
-        // terminal, browser, code, files; other workspaces show only their number.
+        // terminal, browser, code, files, VPN; other workspaces show only their number.
         // The leading space separates the icon from the number.
         "format-icons": {
             "1": " \udb80\udd8d",
             "2": " \udb80\ude39",
             "3": " \udb80\udd69",
             "4": " \udb80\ude4b",
+            "5": " \udb81\udc98",
             "default": ""
         },
         "sort-by": "number"
@@ -53,7 +54,11 @@
     "pulseaudio": {
         "format": "<span size='larger'>{icon}</span>\u2002\u2002{volume}%",
         "format-muted": "<span size='larger'>\udb81\udf5f</span>\u2002\u2002{volume}%",
-        "format-icons": { "default": ["\udb81\udd7f", "\udb81\udd80", "\udb81\udd7e"] },
+        "format-icons": {
+            "headphone": "\udb80\udecb",
+            "headset": "\udb80\udecb",
+            "default": ["\udb81\udd7f", "\udb81\udd80", "\udb81\udd7e"]
+        },
         "tooltip-format": "{desc}\n{volume}%",
         "scroll-step": 5,
         "max-volume": 100,

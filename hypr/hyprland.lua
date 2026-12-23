@@ -26,6 +26,11 @@ end)
 ---- Environment ----
 hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
+hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")  -- Electron apps draw natively (sharp) instead of through X11
+-- X11 apps draw at the screen's real resolution (sharp) instead of being enlarged. They have to
+-- scale themselves, so match these to the monitor scale (1.6).
+hl.config({ xwayland = { force_zero_scaling = true } })
+hl.env("STEAM_FORCE_DESKTOPUI_SCALING", "1.6")
 
 ---- Look ----
 hl.config({
@@ -171,6 +176,8 @@ hl.window_rule({
     match = { class = "^$", title = "^$", xwayland = true, float = true, fullscreen = false, pin = false },
     no_focus = true,
 })
+-- Surfshark has a fixed size and can't be tiled, so it sits centred on its own workspace instead of floating over others
+hl.window_rule({ name = "surfshark-workspace", match = { class = "^[Ss]urfshark$" }, workspace = "5", float = true, center = true })
 hl.layer_rule({ name = "bar-blur", match = { namespace = "^waybar$" }, blur = true, ignore_alpha = 0.2 })
 hl.layer_rule({ name = "calendar-blur", match = { namespace = "^calendar$" }, blur = true, ignore_alpha = 0.2 })
 hl.layer_rule({ name = "osd-blur", match = { namespace = "^volume-osd$" }, blur = true, ignore_alpha = 0.2 })

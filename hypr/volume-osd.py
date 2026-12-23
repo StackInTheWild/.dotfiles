@@ -21,7 +21,7 @@ gi.require_version("GtkLayerShell", "0.1")
 from gi.repository import Gdk, Gio, GLib, Gtk, GtkLayerShell  # noqa: E402
 
 SHOW_MS = 1500
-MUTED, LEVELS = "\U000f075f", ("\U000f057f", "\U000f0580", "\U000f057e")
+HEADPHONES, MUTED, LEVELS = "\U000f02cb", "\U000f075f", ("\U000f057f", "\U000f0580", "\U000f057e")
 
 CSS = b"""
 window { background: none; }
@@ -47,6 +47,14 @@ def read_volume():
         return None
     match = re.match(r"Volume: ([\d.]+)( \[MUTED\])?", out)
     return (round(float(match[1]) * 100), bool(match[2])) if match else None
+
+
+def on_bluetooth():
+    try:
+        out = subprocess.run(["pactl", "get-default-sink"], capture_output=True, text=True, timeout=2).stdout
+    except subprocess.TimeoutExpired:
+        return False
+    return out.startswith("bluez_output")
 
 
 class Osd(Gtk.Window):
@@ -81,7 +89,8 @@ class Osd(Gtk.Window):
         if first and not force:
             return
         percent, muted = state
-        self.icon.set_label(MUTED if muted else LEVELS[min(percent * 3 // 100, 2)])
+        level = HEADPHONES if on_bluetooth() else LEVELS[min(percent * 3 // 100, 2)]
+        self.icon.set_label(MUTED if muted else level)
         self.scale.set_value(percent)
         self.value.set_label(f"{percent}%")
         context = self.card.get_style_context()
