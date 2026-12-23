@@ -21,7 +21,7 @@ parse() {
         [[ $hex =~ ^(..)*([01].|7[Ff]) ]] && continue
         printf -v ssid '%b' "$(sed 's/../\\x&/g' <<<"$hex")"
         [[ $use == '*' ]] && use=1 || use=0
-        case $sec in *802.1X*) kind=enterprise ;; *WPA*|*WEP*) kind=password ;; *) kind=open ;; esac
+        case $sec in *802.1X*) kind=enterprise ;; *WPA1*|*WPA2*) kind=wpa-psk ;; *WPA*) kind=sae ;; *WEP*) kind=wep ;; *) kind=open ;; esac
         printf '%s\t%s\t%s\t%s\t%s\n' "$use" "$sig" "$kind" "$bssid" "$ssid"
     done | sort -t$'\t' -k1,1nr -k2,2nr | awk -F'\t' '!seen[$3 FS $5]++'
 }
@@ -82,9 +82,10 @@ fi
 while read -r uuid; do
     if [[ $(nmcli -g 802-11-wireless.ssid con show "$uuid") == "$ssid" ]]; then
         case $(nmcli -g 802-11-wireless-security.key-mgmt con show "$uuid") in
-            ""|owe) saved=open ;; *eap*|ieee8021x) saved=enterprise ;; *) saved=password ;;
+            ""|owe) saved=open ;; *eap*|ieee8021x) saved=enterprise ;; sae) saved=sae ;; wpa-psk) saved=wpa-psk ;; *) saved=wep ;;
         esac
-        [[ $saved == "$kind" ]] || continue
+        # WPA2 and WPA3 profiles both prove the password, so either may be reused for the other
+        [[ $saved == "$kind" || "$saved $kind" == "sae wpa-psk" || "$saved $kind" == "wpa-psk sae" ]] || continue
         err=$(nmcli -w 30 con up "$uuid" 2>&1) && say "Connected" "$ssid" || say "Couldn't connect to $ssid" "$err"
         exit
     fi
@@ -92,6 +93,7 @@ done < <(nmcli -t -f UUID,TYPE con show | awk -F: '$2=="802-11-wireless"{print $
 
 case "$kind" in
     enterprise) say "$ssid needs a work or school login" "Set it up in Network settings"; exec nm-connection-editor ;;
+    wep) say "$ssid uses outdated security (WEP)" "Set it up in Network settings"; exec nm-connection-editor ;;
     open)
         warn="Open network: no password, and anyone could be running it."
         for n in "${nets[@]}"; do
@@ -103,14 +105,24 @@ case "$kind" in
     *) pw=$(rofi -dmenu -password -theme "$theme" -theme-str "$style"' mainbox { children: [ message, inputbar ]; } inputbar { children: [ entry ]; padding: 8px 10px; } entry { placeholder: "Password"; placeholder-color: #7f849c; }' -mesg "Password required" </dev/null) || exit 0
        [[ -n $pw ]] || exit 0 ;;
 esac
-# Password goes through stdin so it never appears in the process list
 before=$(nmcli -t -f UUID con show)
-if err=$(nmcli -w 30 --ask dev wifi connect "$ssid" bssid "$bssid" <<<"$pw" 2>&1); then
-    # Joined the exact access point that was picked; now let the saved profile roam to others
-    nmcli -t -f UUID con show | grep -vxF "$before" | while read -r u; do nmcli con modify "$u" 802-11-wireless.bssid ""; done
+added() { nmcli -t -f UUID con show | grep -vxF "$before"; }
+if [[ $kind == open ]]; then
+    # Join the exact access point picked, then let the saved profile roam to others
+    nmcli -w 30 dev wifi connect "$ssid" bssid "$bssid" >/dev/null 2>&1 &&
+        added | while read -r u; do nmcli con modify uuid "$u" 802-11-wireless.bssid ""; done
+else
+    # The profile itself demands a password, so it can never join an open copy of this network.
+    # The password goes through a pipe so it never appears in the process list.
+    nmcli con add type wifi con-name "$ssid" ssid "$ssid" autoconnect no wifi-sec.key-mgmt "$kind" >/dev/null 2>&1 &&
+        uuid=$(added) && [[ $uuid =~ ^[0-9a-f-]{36}$ ]] &&
+        nmcli -w 30 con up uuid "$uuid" passwd-file <(printf '802-11-wireless-security.psk:%s\n' "$pw") >/dev/null 2>&1 &&
+        nmcli con modify uuid "$uuid" autoconnect yes
+fi
+if (( $? == 0 )); then
     say "Connected" "$ssid"
 else
-    # don't keep a half-made profile with a wrong password
-    nmcli -t -f UUID con show | grep -vxF "$before" | while read -r u; do nmcli con delete "$u" >/dev/null; done
-    say "Couldn't connect to $ssid" "Check the password and try again"
+    # don't keep a half-made profile
+    added | while read -r u; do nmcli con delete uuid "$u" >/dev/null; done
+    say "Couldn't connect to $ssid" "$([[ $kind == open ]] && echo "Try again" || echo "Check the password and try again")"
 fi
