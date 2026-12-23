@@ -1,0 +1,12 @@
+/* App launcher, matching the bar */
+configuration { terminal: "ghostty"; show-icons: true; icon-theme: "breeze-dark"; drun-display-format: "{name}"; }
+* { font: "Cantarell 12"; background-color: transparent; text-color: #cdd6f4; }
+window { location: center; width: 480px; background-color: #1e1e2ee6; border: 1px; border-color: #45475a; border-radius: 12px; }
+mainbox { children: [ inputbar, listview ]; padding: 10px; spacing: 8px; }
+inputbar { children: [ entry ]; padding: 10px 12px; border-radius: 8px; background-color: #31324499; }
+entry { placeholder: "Search apps"; placeholder-color: #7f849c; cursor: text; }
+listview { lines: 7; columns: 1; fixed-height: false; scrollbar: false; spacing: 2px; }
+element { children: [ element-icon, element-text ]; padding: 8px 12px; spacing: 12px; border-radius: 8px; cursor: pointer; }
+element selected { background-color: #b4befe26; text-color: #b4befe; }
+element-icon { size: 22px; cursor: inherit; }
+element-text { text-color: inherit; vertical-align: 0.5; cursor: inherit; }

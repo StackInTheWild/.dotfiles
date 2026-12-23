@@ -1,115 +1,107 @@
+// Icons are Nerd Font glyphs written as \u escapes so editors can't mangle them.
 {
     "layer": "top",
     "position": "top",
     "height": 32,
     "spacing": 0,
-    "margin-top": 0,
-    "margin-left": 0,
-    "margin-right": 0,
+    "reload_style_on_change": true,
 
-    // Module positions - GNOME style with workspaces on left
-    "modules-left": ["hyprland/workspaces"],
+    "modules-left": ["hyprland/workspaces", "mpris"],
     "modules-center": ["clock"],
-    "modules-right": ["tray", "network", "pulseaudio", "battery", "custom/power"],
+    "modules-right": ["custom/vpn", "pulseaudio", "network", "custom/battery", "group/more"],
 
-    // Workspaces
+    // Only workspaces in use are listed
     "hyprland/workspaces": {
-        "format": "{icon}",
+        "format": "{name}{icon}",
+        // terminal, browser, code, files; other workspaces show only their number.
+        // The leading space separates the icon from the number.
         "format-icons": {
-            "1": "1",
-            "2": "2",
-            "3": "3",
-            "4": "4",
-            "5": "5",
-            "6": "6",
-            "7": "7",
-            "8": "8",
-            "9": "9",
-            "10": "10",
-            "active": "",
+            "1": " \udb80\udd8d",
+            "2": " \udb80\ude39",
+            "3": " \udb80\udd69",
+            "4": " \udb80\ude4b",
             "default": ""
         },
-        "persistent-workspaces": {
-            "*": 5
-        },
-        "on-click": "activate",
-        "on-scroll-up": "hyprctl dispatch workspace e+1",
-        "on-scroll-down": "hyprctl dispatch workspace e-1"
+        "sort-by": "number"
     },
 
-    // Clock - GNOME style centered
-    "clock": {
-        "format": "{:%a %b %d  %H:%M}",
-        "tooltip-format": "<big>{:%Y %B}</big>\n<tt><small>{calendar}</small></tt>",
-        "calendar": {
-            "mode": "year",
-            "mode-mon-col": 3,
-            "weeks-pos": "right",
-            "on-scroll": 1,
-            "format": {
-                "months": "<span color='#ffffff'><b>{}</b></span>",
-                "days": "<span color='#cccccc'>{}</span>",
-                "weeks": "<span color='#888888'>W{}</span>",
-                "weekdays": "<span color='#ffffff'><b>{}</b></span>",
-                "today": "<span color='#3584e4'><b><u>{}</u></b></span>"
-            }
-        }
-    },
-
-    // System tray
-    "tray": {
-        "icon-size": 16,
-        "spacing": 8
-    },
-
-    // Network
-    "network": {
-        "format-wifi": "",
-        "format-ethernet": "",
-        "format-linked": "",
-        "format-disconnected": "",
-        "tooltip-format-wifi": "{essid} ({signalStrength}%)",
-        "tooltip-format-ethernet": "{ifname}: {ipaddr}",
-        "tooltip-format-disconnected": "Disconnected",
-        "on-click": "nm-connection-editor"
-    },
-
-    // Audio
-    "pulseaudio": {
-        "format": "{icon}",
-        "format-bluetooth": "",
-        "format-muted": "",
-        "format-icons": {
-            "headphone": "",
-            "hands-free": "",
-            "headset": "",
-            "phone": "",
-            "portable": "",
-            "car": "",
-            "default": ["", "", ""]
-        },
-        "tooltip-format": "{volume}%",
-        "on-click": "pavucontrol",
-        "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
-    },
-
-    // Battery
-    "battery": {
-        "states": {
-            "warning": 30,
-            "critical": 15
-        },
-        "format": "{icon}",
-        "format-charging": "",
-        "format-plugged": "",
-        "format-icons": ["", "", "", "", ""],
-        "tooltip-format": "{capacity}% - {timeTo}"
-    },
-
-    // Power button
-    "custom/power": {
+    // Only while something is playing
+    "mpris": {
         "format": "",
-        "tooltip": false,
-        "on-click": "wlogout"
-    }
+        "format-playing": "\udb81\udf5a  {title}",
+        "format-paused": "",
+        "format-stopped": "",
+        "title-len": 40,
+        "tooltip-format": "{title}\n{artist}"
+    },
+
+    "clock": {
+        "format": "{:%a %d %b   %H:%M}",
+        "tooltip-format": "<tt>{calendar}</tt>",
+        "calendar": { "format": { "today": "<span color='#b4befe'><b>{}</b></span>" } }
+    },
+
+    // Only while a tunnel is up
+    "custom/vpn": {
+        "exec": "$HOME/.config/waybar/scripts/vpn.sh",
+        "return-type": "json",
+        "restart-interval": 5,
+        "hide-empty-text": true
+    },
+
+    // Only while muted
+    "pulseaudio": {
+        "format": "",
+        "format-bluetooth": "",
+        "format-muted": "\udb81\udf5f",
+        "format-bluetooth-muted": "\udb81\udf5f",
+        "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
+    },
+
+    "network": {
+        "interface": "wlan0",
+        "interval": 5,
+        "family": "ipv4_6",
+        "format-wifi": "<span size='larger'>{icon}</span>\u2002\u2002{essid}",
+        "max-length": 24,
+        "format-icons": ["\udb82\udd2f", "\udb82\udd1f", "\udb82\udd22", "\udb82\udd25", "\udb82\udd28"],
+        "format-linked": "\udb82\udd2b",
+        "format-disconnected": "\udb82\udd2e",
+        "format-disabled": "\udb82\udd2e",
+        "tooltip-format-wifi": "Signal {signalStrength}%\n{ipaddr}",
+        "tooltip-format-linked": "Connected, no IP address",
+        "tooltip-format-disconnected": "Wi-Fi disconnected",
+        "tooltip-format-disabled": "Wi-Fi is off",
+        "on-click": "$HOME/.config/waybar/scripts/wifi.sh"
+    },
+
+    // UPower, not sysfs: this Mac's sysfs "capacity" is measured against the
+    // battery's design capacity, so it reads 81 when fully charged.
+    "custom/battery": {
+        "exec": "$HOME/.config/waybar/scripts/battery.sh",
+        "return-type": "json",
+        "restart-interval": 5
+    },
+
+    "group/more": {
+        "orientation": "inherit",
+        "drawer": {
+            "transition-duration": 250,
+            "transition-left-to-right": false,
+            "click-to-reveal": true
+        },
+        "modules": ["custom/more", "custom/power", "custom/lock", "tray"]
+    },
+    "custom/more": { "format": "\udb80\udd41", "tooltip": false },
+    "custom/lock": {
+        "format": "\udb80\udf3e",
+        "tooltip-format": "Lock",
+        "on-click": "loginctl lock-session"
+    },
+    "custom/power": {
+        "format": "\udb81\udc25",
+        "tooltip-format": "Power",
+        "on-click": "$HOME/.config/waybar/scripts/power.sh"
+    },
+    "tray": { "icon-size": 16, "spacing": 10 }
 }
