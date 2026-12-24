@@ -2,6 +2,7 @@
 # Tests the playbook in a virtual machine that starts as a basic Arch install. Needs Docker and /dev/kvm.
 #   vm.sh build      make the images and the clean disk (once, or to refresh it)
 #   vm.sh test       clean disk, preview, run twice, check the result, then the firewall failure case
+#   vm.sh test-macbook   the macbook piece, in a VM that says it is that Mac
 #   vm.sh start|stop|ssh [command]|shot file.png
 # Everything lives in ~/.cache/dotfiles-vm; delete that folder and the two dotfiles-vm images to clean up.
 set -uo pipefail
@@ -27,7 +28,7 @@ start() {
         -virtfs local,path=/hostcache,mount_tag=cache,security_model=none,readonly=on \
         -nic user,model=virtio-net-pci,hostfwd=tcp::2222-:22 -device virtio-vga,xres=1920,yres=1080 \
         -device virtio-tablet-pci -device virtio-keyboard-pci -audiodev none,id=a -device intel-hda -device hda-duplex,audiodev=a \
-        -display none -qmp unix:/vm/qmp,server,nowait >/dev/null || return 1
+        ${VM_MODEL:+-smbios "type=1,product=${VM_MODEL/,/,,}"} -display none -qmp unix:/vm/qmp,server,nowait >/dev/null || return 1
     for _ in $(seq 40); do timeout 4 bash -c "$(declare -f vssh); vssh true" 2>/dev/null && return 0; sleep 1; done
     echo "the VM did not come up"; docker logs "$name" 2>&1 | tail -5; return 1
 }
@@ -51,16 +52,39 @@ build() {
 prepare() {   # clean disk, booted, with the dotfiles copied in
     stop; cp --reflink=auto --sparse=always clean.raw disk.raw && start || return 1
     root "mkdir -p /hostcache; mount -t 9p -o ro,trans=virtio cache /hostcache
-          sed -i '/^\[options\]/a CacheDir = /var/cache/pacman/pkg/\nCacheDir = /hostcache/' /etc/pacman.conf"
+          sed -i '/^\[options\]/a CacheDir = /var/cache/pacman/pkg/\nCacheDir = /hostcache/' /etc/pacman.conf" 2>/dev/null
     copy; vssh "echo '# old file' > ~/.zshrc"
 }
 copy() { vssh 'rm -rf ~/Repositories/.dotfiles; mkdir -p ~/Repositories/.dotfiles'; tar -C "$repo" --exclude=./.git --exclude=./hypr/machine.lua -c . | vssh 'tar -C ~/Repositories/.dotfiles -x'; }
 # Runs in the background inside the VM, so a dropped connection does not stop it
-play() { vssh "cd ~ && setsid -w ~/Repositories/.dotfiles/bootstrap.sh generic -e ansible_become_password=arch -e '{\"desktop_wallpapers\":false}' $(printf '%q ' "$@")" 2>&1; }
+machine=generic
+play() { vssh "cd ~ && setsid -w ~/Repositories/.dotfiles/bootstrap.sh $machine -e ansible_become_password=arch -e '{\"desktop_wallpapers\":false}' $(printf '%q ' "$@")" 2>&1; }
 
+fail=0; log=$vm/log; mkdir -p "$log"
+check() { if "${@:2}" >/dev/null 2>&1; then echo "PASS $1"; else echo "FAIL $1"; fail=1; fi; }
+
+test_macbook() {
+    only='{"pieces":["macbook"]}'; machine=macbook
+    root 'pacman -Syu --noconfirm --needed git ansible grub; mkdir -p /boot/grub; cp /etc/default/grub /root/grub.before' > "$log/m0" 2>&1
+    play -e "$only" > "$log/m1"; check "refuses on other hardware" grep -q 'only for MacBookPro14,1' "$log/m1"
+    check "refusing changed nothing" grep -q 'changed=0' "$log/m1"
+    stop; VM_MODEL=MacBookPro14,1 start || return 1
+    play -e "$only" --check > "$log/m2"; check "preview reaches the end" grep -q failed=0 "$log/m2"
+    play -e "$only" > "$log/m3"; check "first run" grep -q failed=0 "$log/m3"; grep -A14 '^fatal' "$log/m3"
+    play -e "$only" > "$log/m4"; check "second run changes nothing" grep -qE 'changed=0 .*failed=0' "$log/m4"
+    check "sound driver built for both kernels" vssh '[ "$(dkms status snd_hda_macbookpro | grep -c ": installed")" = 2 ]'
+    check "it replaces the standard driver" vssh 'modinfo -k "$(ls /usr/lib/modules | grep lts)" -n snd-hda-codec-cs8409 | grep -q updates'
+    check "each boot option is there once" vssh 'for o in mem_sleep_default=s2idle nvme_core.default_ps_max_latency_us=0 i915.enable_psr=0; do [ "$(grep ^GRUB_CMDLINE_LINUX_DEFAULT /etc/default/grub | grep -o -- "$o" | wc -l)" = 1 ] || exit 1; done'
+    check "other boot settings kept" root 'diff <(grep -v ^GRUB_CMDLINE_LINUX_DEFAULT /root/grub.before) <(grep -v ^GRUB_CMDLINE_LINUX_DEFAULT /etc/default/grub) && grep -q "loglevel=3 quiet" /etc/default/grub'
+    check "boot menu has them" root 'grep -q "i915.enable_psr=0" /boot/grub/grub.cfg'
+    root 'sed -i s/i915.enable_psr=0// /boot/grub/grub.cfg'; play -e "$only" > "$log/m5"
+    check "an outdated boot menu is written again" root 'grep -q "i915.enable_psr=0" /boot/grub/grub.cfg'
+    check "Wi-Fi fix is on" vssh 'systemctl is-enabled wifi-recover && [ -x /usr/local/bin/wifi-recover ]'
+    check "sleeping is off" vssh '! systemctl suspend 2>/dev/null && [ "$(systemctl is-enabled sleep.target)" = masked ]'
+    check "LTS kernel is kept" vssh 'pacman -Qqe linux-lts'
+    echo "logs: $log"; return $fail
+}
 run_tests() {
-    fail=0; log=$vm/log; mkdir -p "$log"
-    check() { if "${@:2}" >/dev/null 2>&1; then echo "PASS $1"; else echo "FAIL $1"; fail=1; fi; }
     pieces='{"pieces":["base","desktop","laptop","gaming","apps"],"apps_packages":["cups"],"apps_aur_packages":["python-screeninfo"]}'
     root 'mkdir -p /etc/sudoers.d; echo "Defaults lecture=never" > /etc/sudoers.d/lecture; pacman -Syu --noconfirm --needed git ansible' > "$log/0" 2>&1
     play -e "$pieces" --check > "$log/check"; check "preview reaches the end" grep -q failed=0 "$log/check"
@@ -91,7 +115,7 @@ run_tests() {
     echo "logs: $log"; return $fail
 }
 case ${1:-} in
-    build) build ;; test) prepare && run_tests ;; start) start ;; stop) stop ;; copy) copy ;;
+    build) build ;; test) prepare && run_tests ;; test-macbook) prepare && test_macbook ;; start) start ;; stop) stop ;; copy) copy ;;
     prepare) prepare ;; ssh) shift; vssh "$@" ;; shot) shot "$2" ;; qmp) qmp ;;
-    *) sed -n '2,6s/^# \?//p' "$0"; exit 2 ;;
+    *) sed -n '2,7s/^# \?//p' "$0"; exit 2 ;;
 esac

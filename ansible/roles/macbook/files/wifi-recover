@@ -1,0 +1,22 @@
+#!/bin/bash
+# The BCM4350 Wi-Fi chip sometimes doesn't answer at boot ("brcmf_chip_recognition: MMIO read
+# failed"), and the driver only tries once. If there is no Wi-Fi interface, reset the chip's PCIe
+# link and detect it again. Only the Wi-Fi chip is behind this port. `--force` resets a working chip.
+port=${WIFI_PORT:-/sys/bus/pci/devices/0000:00:1d.0}   # the variable is for testing
+up() { compgen -G "$port/0000:*/net/*" >/dev/null; }
+wait_up() { for (( t = 0; t < $1 * 5; t++ )); do up && return 0; sleep 0.2; done; return 1; }
+
+[[ -w $port/reset_subordinate ]] || { echo "Can't reset $port (run as root?)"; exit 1; }
+if [[ $1 != --force ]] && wait_up 5; then echo "Wi-Fi is present, nothing to do"; exit 0; fi
+
+for try in 1 2 3; do
+    echo "Resetting the Wi-Fi chip, try $try"
+    for dev in "$port"/0000:*/remove; do [[ -e $dev ]] && echo 1 > "$dev"; done
+    sleep 1
+    echo 1 > "$port/reset_subordinate"
+    sleep 1
+    echo 1 > "$port/rescan"
+    if wait_up 8; then echo "Wi-Fi is back"; exit 0; fi
+done
+echo "Wi-Fi did not come back after 3 tries; shut down fully and start again"
+exit 1

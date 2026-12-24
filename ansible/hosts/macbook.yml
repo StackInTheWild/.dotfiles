@@ -1,5 +1,5 @@
-# MacBookPro14,1. The macbook piece (sound, Wi-Fi fix, boot options, no suspend) is still to come.
-pieces: [base, desktop, laptop, gnome, dev, latex, gaming, apps]
+# MacBookPro14,1
+pieces: [base, macbook, desktop, laptop, gnome, dev, latex, gaming, apps]
 gpu: intel
 hypr_machine: macbook
 laptop_lid_action: lock      # suspend is off on this machine

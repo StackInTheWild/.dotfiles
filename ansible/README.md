@@ -9,8 +9,9 @@ It asks which machine this is and for your sudo password. Running it again is sa
 
 - **Preview:** `./bootstrap.sh macbook --check --diff`. On a new machine, steps that need a package that isn't there yet show ignored errors.
 - **One piece only:** `./bootstrap.sh macbook -e '{"pieces":["desktop"]}'`
+- **The `macbook` piece** (sound driver, Wi-Fi fix, boot options, no sleeping) refuses to run on any other model.
 - **Add a machine:** copy `hosts/generic.yml`, and `../hypr/machines/generic.lua` if it needs its own screen scale.
-- **Test:** `tests/vm.sh build`, then `tests/vm.sh test` (needs Docker).
+- **Test:** `tests/vm.sh build`, then `tests/vm.sh test` and `tests/vm.sh test-macbook` (needs Docker).
 
 Existing config files are renamed to `*.bak-<date>` before being linked. Packages are never removed.
 The first step is a full system update; skip it with `-e '{"base_upgrade":false}'`.

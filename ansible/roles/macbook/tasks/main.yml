@@ -1,0 +1,75 @@
+- name: Check that this is the right Mac
+  ansible.builtin.assert:
+    that: ansible_facts.product_name == macbook_model
+    fail_msg: "The macbook piece is only for {{ macbook_model }}. This is {{ ansible_facts.product_name }}."
+
+- name: Both kernels, kept even if the package that pulled them in is removed
+  become: true
+  community.general.pacman:
+    name: [linux, linux-headers, linux-lts, linux-lts-headers, dkms, patch, wget, git]
+    state: present
+    reason: explicit
+    reason_for: all
+
+- name: Is the sound driver installed for every kernel?
+  ansible.builtin.command: "{{ role_path }}/files/sound-driver.sh status"
+  register: sound_status
+  changed_when: false
+  failed_when: false
+  check_mode: false
+- name: Install the sound driver
+  become: true
+  ansible.builtin.command:
+    argv: ["{{ role_path }}/files/sound-driver.sh", install, "{{ macbook_sound_commit }}", "{{ role_path }}/files/sound-pr242.patch"]
+  when: sound_status.rc != 0
+  changed_when: true
+
+- name: Wi-Fi recovery script
+  become: true
+  ansible.builtin.copy: { src: wifi-recover, dest: /usr/local/bin/wifi-recover, owner: root, group: root, mode: "0755" }
+- name: Wi-Fi recovery service
+  become: true
+  ansible.builtin.copy: { src: wifi-recover.service, dest: /etc/systemd/system/wifi-recover.service, owner: root, group: root, mode: "0644" }
+- name: Run the Wi-Fi recovery at each start
+  become: true
+  ansible.builtin.systemd_service: { name: wifi-recover, enabled: true, daemon_reload: true }
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Is GRUB used?
+  ansible.builtin.stat: { path: /etc/default/grub }
+  register: grub_file
+- name: Boot options need GRUB
+  ansible.builtin.fail:
+    msg: "No /etc/default/grub. Add these options to your boot loader yourself: {{ macbook_boot_options | join(' ') }}"
+  when: not grub_file.stat.exists
+  ignore_errors: true
+- name: Boot options (from the next restart)
+  become: true
+  ansible.builtin.lineinfile:
+    path: /etc/default/grub
+    regexp: '^(GRUB_CMDLINE_LINUX_DEFAULT="(?!(?:[^"]* )?{{ item | regex_escape }}[ "])[^"]*)"'
+    line: '\1 {{ item }}"'
+    backrefs: true
+  loop: "{{ macbook_boot_options }}"
+  when: grub_file.stat.exists
+# Checks the menu itself, so a run that failed here is put right by the next one
+- name: Does the boot menu have the options?
+  become: true
+  ansible.builtin.command:
+    argv: [grep, -qF, --, "{{ item }}", /boot/grub/grub.cfg]
+  loop: "{{ macbook_boot_options }}"
+  register: grub_menu
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: grub_file.stat.exists
+- name: Write the boot menu
+  become: true
+  ansible.builtin.command: grub-mkconfig -o /boot/grub/grub.cfg
+  when: grub_file.stat.exists and grub_menu.results | map(attribute='rc') | max > 0
+  changed_when: true
+
+- name: Turn off sleeping
+  become: true
+  ansible.builtin.systemd_service: { name: "{{ item }}", masked: true }
+  loop: "{{ macbook_masked }}"
