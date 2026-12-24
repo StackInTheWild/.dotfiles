@@ -1,3 +1,0 @@
-#!/bin/sh
-# Gives sudo the password that the playbook already asked for
-printf "%s\n" "$DOTFILES_SUDO_PASSWORD"

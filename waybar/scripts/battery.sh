@@ -15,16 +15,18 @@ short() {
 }
 
 parse() {
-    local key val state="" pct="" left="" time="" icon class="" tip
+    local key val state="" pct="" left="" time="" icon class="" tip missing=""
     while IFS=: read -r key val; do
         key="${key#"${key%%[![:space:]]*}"}"; val="${val#"${val%%[![:space:]]*}"}"
         case "$key" in
             state) state=$val ;;
             percentage) pct=${val%%%*}; pct=${pct%%.*} ;;
             "time to empty") time=$(short "$val"); left=${time:+$time left} ;;
+            icon-name) [[ $val == *battery-missing* ]] && missing=1 ;;
             "time to full") time=$(short "$val"); left=${time:+$time until full} ;;
         esac
     done
+    if [[ $missing ]]; then printf '{"text":""}\n'; return; fi   # a PC without a battery: hide it
     if [[ ! $pct =~ ^[0-9]+$ ]]; then
         printf '{"text":"?","tooltip":"Battery unavailable","class":"critical"}\n'; return
     fi

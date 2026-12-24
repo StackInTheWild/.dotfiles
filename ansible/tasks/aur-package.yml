@@ -1,0 +1,53 @@
+- name: "Build and install {{ aur_name }}"
+  block:
+    - name: "Folder for building {{ aur_name }}"
+      ansible.builtin.tempfile: { state: directory, prefix: aur-, path: /var/tmp }
+      register: aur_dir
+    - name: "Download the recipe for {{ aur_name }}"
+      ansible.builtin.git: { repo: "https://aur.archlinux.org/{{ aur_name }}.git", dest: "{{ aur_dir.path }}/src", version: master }
+      register: aur_download
+      until: aur_download is succeeded   # the AUR is sometimes briefly unavailable
+      retries: 6
+      delay: 20
+    - name: "Read what {{ aur_name }} needs"
+      ansible.builtin.slurp: { src: "{{ aur_dir.path }}/src/.SRCINFO" }
+      register: aur_info
+    - name: "Find what {{ aur_name }} still needs"
+      ansible.builtin.command:
+        argv: "{{ ['pacman', '-T', '--'] + needs }}"
+      vars:
+        needs: "{{ aur_info.content | b64decode | regex_findall('(?m)^\\s*(?:make|check)?depends(?:_x86_64)? = (\\S+)') | unique }}"
+      register: aur_needs
+      when: needs | length > 0
+      changed_when: false
+      failed_when: aur_needs.rc | default(0) not in [0, 127]
+    - name: "Install what {{ aur_name }} needs"
+      become: true
+      ansible.builtin.command:
+        argv: "{{ ['pacman', '-S', '--needed', '--noconfirm', '--asdeps', '--'] + (aur_needs.stdout_lines | map('regex_replace', '[<>=].*$', '') | unique) }}"
+      when: aur_needs.stdout_lines | default([]) | length > 0
+      changed_when: true
+    - name: "Build {{ aur_name }}"
+      ansible.builtin.command: { cmd: makepkg --noconfirm, chdir: "{{ aur_dir.path }}/src" }
+      environment: { PKGDEST: "{{ aur_dir.path }}/out" }
+      register: aur_build
+      until: aur_build is succeeded      # it downloads sources too
+      retries: 2
+      delay: 20
+      changed_when: true
+    - name: "Find the built {{ aur_name }}"
+      ansible.builtin.find:
+        paths: "{{ aur_dir.path }}/out"
+        use_regex: true
+        patterns: '^{{ aur_name | regex_escape }}-[^-]+-[^-]+-[^-]+\.pkg\.tar\.[a-z0-9]+$'
+      register: aur_built
+      failed_when: aur_built.matched != 1
+    - name: "Install {{ aur_name }}"
+      become: true
+      ansible.builtin.command:
+        argv: [pacman, -U, --noconfirm, --, "{{ aur_built.files[0].path }}"]
+      changed_when: true
+  always:
+    - name: "Remove the build folder of {{ aur_name }}"
+      ansible.builtin.file: { path: "{{ aur_dir.path }}", state: absent }
+      when: aur_dir.path is defined

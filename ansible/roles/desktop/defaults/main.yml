@@ -7,7 +7,7 @@ desktop_packages:
    cantarell-fonts, noto-fonts, noto-fonts-emoji, ttf-jetbrains-mono-nerd, otf-font-awesome, breeze-icons, adwaita-icon-theme,
    firefox, firefox-developer-edition, epiphany]
 desktop_gpu_packages:
-  none: [mesa]
+  none: [mesa, vulkan-swrast]
   intel: [mesa, vulkan-intel, intel-media-driver, libva-intel-driver]
   amd: [mesa, vulkan-radeon]
 desktop_services: [gdm, bluetooth]

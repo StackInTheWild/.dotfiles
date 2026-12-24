@@ -10,7 +10,7 @@ It asks which machine this is and for your sudo password. Running it again is sa
 - **Preview:** `./bootstrap.sh macbook --check --diff`. On a new machine, steps that need a package that isn't there yet show ignored errors.
 - **One piece only:** `./bootstrap.sh macbook -e '{"pieces":["desktop"]}'`
 - **Add a machine:** copy `hosts/generic.yml`, and `../hypr/machines/generic.lua` if it needs its own screen scale.
-- **Test:** `tests/container.sh` (needs Docker).
+- **Test:** `tests/vm.sh build`, then `tests/vm.sh test` (needs Docker).
 
 Existing config files are renamed to `*.bak-<date>` before being linked. Packages are never removed.
 The first step is a full system update; skip it with `-e '{"base_upgrade":false}'`.

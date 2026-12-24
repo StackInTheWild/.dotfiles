@@ -17,6 +17,7 @@ command -v sudo >/dev/null || die "install sudo and give your user access first"
 if ! command -v git >/dev/null || ! command -v ansible-playbook >/dev/null; then
     echo "Installing git and ansible (this also updates the system)..."
     sudo pacman -Syu --needed git ansible
+    sudo -k   # forget the password again before anything gets built
 fi
 
 # Run from a checkout: use it. Otherwise download the dotfiles.

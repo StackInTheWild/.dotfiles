@@ -11,7 +11,9 @@
   become: true
   community.general.pacman:
     update_cache: true
-    upgrade: "{{ base_upgrade }}"
+    upgrade: true
+  register: system_update
+  changed_when: system_update.packages | default([]) | length > 0   # a refreshed package list is not a change
   when: base_upgrade
 - name: Base packages
   ansible.builtin.include_tasks: "{{ playbook_dir }}/tasks/packages.yml"
@@ -37,11 +39,8 @@
   ansible.builtin.copy: { dest: /etc/systemd/zram-generator.conf, content: "[zram0]\n", mode: "0644", force: false }
 
 - name: See which services exist
-  ansible.builtin.service_facts:
-- name: Turn off ufw, which conflicts with firewalld
   become: true
-  ansible.builtin.systemd_service: { name: ufw, enabled: false, state: stopped }
-  when: "ansible_facts.services['ufw.service'].status | default('') == 'enabled'"
+  ansible.builtin.service_facts:
 - name: Close SSH in the firewall unless this machine runs an SSH server
   become: true
   ansible.posix.firewalld:
@@ -53,6 +52,31 @@
   when: "ansible_facts.services['sshd.service'].status | default('') != 'enabled'"
   notify: Reload firewalld
   ignore_errors: "{{ ansible_check_mode }}"
+- name: Switch the firewall on
+  when: has_systemd
+  become: true
+  block:
+    - name: Turn off ufw, which conflicts with firewalld
+      ansible.builtin.systemd_service: { name: ufw, enabled: false, state: stopped }
+      when: ufw_was_on
+    - name: Start firewalld
+      ansible.builtin.systemd_service: { name: firewalld, enabled: true, state: started }
+      ignore_errors: "{{ ansible_check_mode }}"
+    - name: Check that the firewall answers
+      ansible.builtin.command: firewall-cmd --state
+      register: firewall_state
+      until: firewall_state.rc == 0
+      retries: 5
+      delay: 2
+      changed_when: false
+  rescue:
+    - name: Bring ufw back
+      ansible.builtin.systemd_service: { name: ufw, enabled: true, state: started }
+      when: ufw_was_on
+    - name: Stop here
+      ansible.builtin.fail: { msg: "firewalld did not start{{ ', so ufw is on again' if ufw_was_on else '' }}. Check: systemctl status firewalld" }
+  vars:
+    ufw_was_on: "{{ ansible_facts.services['ufw.service'].status | default('') == 'enabled' }}"
 - name: Start services at boot
   become: true
   ansible.builtin.systemd_service: { name: "{{ item }}", enabled: true }
@@ -66,28 +90,10 @@
   changed_when: false
   failed_when: false
   check_mode: false
-- name: Install yay
-  when: yay_check.rc != 0 and not ansible_check_mode
-  block:
-    - name: Folder for building yay
-      ansible.builtin.tempfile: { state: directory, prefix: yay- }
-      register: yay_dir
-    - name: Download the yay recipe
-      ansible.builtin.git: { repo: https://aur.archlinux.org/yay-bin.git, dest: "{{ yay_dir.path }}/yay-bin", version: master }
-    - name: Build yay
-      ansible.builtin.command: { cmd: makepkg --noconfirm, chdir: "{{ yay_dir.path }}/yay-bin" }
-      environment: { PKGDEST: "{{ yay_dir.path }}/out", OPTIONS: "" }
-      changed_when: true
-    - name: Find the built package
-      ansible.builtin.find: { paths: "{{ yay_dir.path }}", patterns: "yay-bin-[0-9]*.pkg.tar*", recurse: true }
-      register: yay_pkg
-    - name: Install the built package
-      become: true
-      community.general.pacman: { name: "{{ yay_pkg.files[0].path }}", state: present }
-  always:
-    - name: Remove the build folder
-      ansible.builtin.file: { path: "{{ yay_dir.path }}", state: absent }
-      when: yay_dir.path is defined
+- name: Install yay, for updating AUR packages later
+  ansible.builtin.include_tasks: "{{ playbook_dir }}/tasks/aur.yml"
+  vars: { aur_packages: [yay-bin] }
+  when: yay_check.rc != 0
 
 - name: Oh My Zsh
   ansible.builtin.git: { repo: https://github.com/ohmyzsh/ohmyzsh.git, dest: "{{ home }}/.oh-my-zsh", depth: 1, update: false }

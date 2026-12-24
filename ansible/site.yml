@@ -4,11 +4,11 @@
   connection: local
   gather_facts: true
   vars_prompt:
-    # Also handed to yay, which calls sudo itself
     - name: ansible_become_password
       prompt: Your sudo password
       private: true
   vars:
+    ansible_become_flags: "-H -S -k"   # -k: don't leave a cached sudo login that a build script could use
     dotfiles_dir: "{{ playbook_dir | dirname }}"
     home: "{{ ansible_facts.user_dir }}"
     user_name: "{{ ansible_facts.user_id }}"

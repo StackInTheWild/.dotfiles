@@ -14,6 +14,23 @@
   loop: "{{ desktop_services }}"
   when: has_systemd
   ignore_errors: "{{ ansible_check_mode }}"
+- name: Has a login session been chosen before?
+  become: true
+  ansible.builtin.command: grep -qs ^Session=. /var/lib/AccountsService/users/{{ user_name }}
+  register: session_chosen
+  changed_when: false
+  failed_when: false
+  check_mode: false
+- name: Log in to Hyprland unless something else was chosen
+  become: true
+  community.general.ini_file:
+    path: /var/lib/AccountsService/users/{{ user_name }}
+    section: User
+    option: Session
+    value: hyprland
+    no_extra_spaces: true
+    mode: "0600"
+  when: session_chosen.rc != 0
 - name: Ghostty as the default terminal
   ansible.builtin.copy: { dest: "{{ home }}/.config/xdg-terminals.list", content: "com.mitchellh.ghostty.desktop\n", mode: "0644" }
 - name: Nautilus opens folders

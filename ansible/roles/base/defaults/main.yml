@@ -6,7 +6,7 @@ base_packages:
   [base-devel, git, github-cli, pacman-contrib, reflector, zsh, tmux, fzf, ripgrep, fd, neovim, vim, nano,
    less, wget, unzip, bind, htop, man-db, xdg-utils, xdg-user-dirs, btrfs-progs, smartmontools,
    networkmanager, networkmanager-openvpn, firewalld, zram-generator, linux-firmware, wl-clipboard, xclip]
-base_services: [NetworkManager, firewalld, systemd-timesyncd, systemd-oomd, paccache.timer, reflector.timer, fstrim.timer]
+base_services: [NetworkManager, systemd-timesyncd, systemd-oomd, paccache.timer, reflector.timer, fstrim.timer]
 base_links:
   - { src: zsh/.zshrc, dest: .zshrc }
   - { src: zsh/.zsh_profile, dest: .zsh_profile }

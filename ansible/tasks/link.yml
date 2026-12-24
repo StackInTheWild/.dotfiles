@@ -6,8 +6,7 @@
 - name: "Create the folder for ~/{{ link.dest }}"
   ansible.builtin.file:
     path: "{{ (home ~ '/' ~ link.dest) | dirname }}"
-    state: directory
-    mode: "0755"
+    state: directory   # no mode: existing folders keep their permissions
 - name: "Back up the existing ~/{{ link.dest }}"
   ansible.builtin.command:
     argv: [mv, -nT, "{{ home }}/{{ link.dest }}", "{{ home }}/{{ link.dest }}{{ backup_suffix }}"]
