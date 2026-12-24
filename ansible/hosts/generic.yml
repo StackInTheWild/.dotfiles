@@ -1,0 +1,4 @@
+# Any PC. Copy this file to add a machine.
+pieces: [base, desktop]
+gpu: none                    # intel, amd or none (nvidia is still to come)
+hypr_machine: generic

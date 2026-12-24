@@ -1,0 +1,6 @@
+# MacBookPro14,1
+pieces: [base, macbook, desktop, laptop, gnome, dev, latex, gaming, apps]
+gpu: intel
+hypr_machine: macbook
+laptop_lid_action: lock      # suspend is off on this machine
+dev_docker_group: true       # docker without sudo; gives your programs root-level access

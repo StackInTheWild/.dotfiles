@@ -1,0 +1,11 @@
+macbook_model: MacBookPro14,1
+# When the project merges PR 242: set the new commit here and remove the patch
+macbook_sound_commit: 1931615d723899f64b352e9e7ed2368c21c49728
+macbook_boot_options:
+  - mem_sleep_default=s2idle
+  - nvme_core.default_ps_max_latency_us=0    # the SSD can hang when it saves power
+  - i915.enable_psr=0                        # the screen can flicker when it refreshes itself
+# Waking up does not work reliably, so sleeping is turned off
+macbook_masked:
+  [sleep.target, suspend.target, hibernate.target, hybrid-sleep.target, suspend-then-hibernate.target,
+   systemd-suspend.service, systemd-hibernate.service, systemd-hybrid-sleep.service, systemd-suspend-then-hibernate.service]

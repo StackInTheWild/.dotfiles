@@ -1,0 +1,3 @@
+apps_packages:
+  [libreoffice-fresh, gimp, krita, darktable, rawtherapee, keepassxc, okular, filezilla, gparted, timeshift, cups, clamav, clamtk]
+apps_aur_packages: [surfshark-client, rapidraw-bin, plex-media-server]

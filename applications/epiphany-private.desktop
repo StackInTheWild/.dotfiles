@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Web (private)
+Exec=epiphany --incognito-mode
+Icon=org.gnome.Epiphany
+Terminal=false
+Categories=Network;WebBrowser;
+Keywords=private;incognito;

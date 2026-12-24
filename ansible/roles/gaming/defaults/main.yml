@@ -1,0 +1,5 @@
+gaming_gpu_packages:
+  none: [lib32-mesa, lib32-vulkan-swrast]
+  intel: [lib32-mesa, lib32-vulkan-intel]
+  amd: [lib32-mesa, lib32-vulkan-radeon]
+gaming_packages: "{{ gaming_gpu_packages[gpu] + ['steam'] }}"

@@ -1,0 +1,54 @@
+@import "mocha.css";
+
+* {
+    font-family: Cantarell, "JetBrainsMono Nerd Font";
+    font-size: 14px;
+    font-feature-settings: "tnum";
+    border: none;
+    border-radius: 0;
+    min-height: 0;
+    box-shadow: none;
+    text-shadow: none;
+}
+
+window#waybar {
+    background: alpha(@base, 0.80);
+    color: @text;
+}
+
+.modules-left  { margin-left: 8px; }
+.modules-right { margin-right: 8px; }
+
+#workspaces button {
+    padding: 0 9px;
+    margin: 5px 1px;
+    border-radius: 7px;
+    color: @overlay1;
+    background: transparent;
+    transition: color 150ms ease, background 150ms ease;
+}
+#workspaces button label { font-size: 16px; }
+#workspaces button:hover { color: @text; background: alpha(@surface1, 0.5); }
+#workspaces button.active { color: @lavender; background: alpha(@lavender, 0.15); }
+#workspaces button.urgent { color: @red; }
+
+#clock { font-weight: 600; }
+
+#mpris { margin-left: 14px; color: @subtext0; }
+
+#custom-vpn, #backlight, #pulseaudio, #network, #custom-battery,
+#custom-more, #custom-lock, #custom-power, #tray { padding: 0 9px; }
+
+#custom-vpn, #custom-more, #custom-lock, #custom-power { font-size: 16px; }
+
+#network.disconnected, #network.disabled, #pulseaudio.muted { color: @overlay1; }
+#network.linked { color: @yellow; }
+
+#custom-battery.warning { color: @peach; }
+#custom-battery.critical { color: @red; }
+
+#custom-more { color: @overlay1; }
+#custom-more:hover, #custom-lock:hover, #custom-power:hover { color: @lavender; }
+
+tooltip { background: @base; border: 1px solid @surface1; border-radius: 8px; }
+tooltip label { color: @text; padding: 4px; }

@@ -1,0 +1,7 @@
+# The full GNOME desktop, kept as a fallback session next to Hyprland
+gnome_packages:
+  [gnome-shell, gnome-session, gnome-settings-daemon, gnome-control-center, gnome-shell-extensions, gnome-tweaks, gnome-backgrounds,
+   gnome-calculator, gnome-calendar, gnome-characters, gnome-clocks, gnome-color-manager, gnome-connections, gnome-console,
+   gnome-contacts, gnome-disk-utility, gnome-font-viewer, gnome-logs, gnome-maps, gnome-music, gnome-software,
+   gnome-system-monitor, gnome-text-editor, gnome-user-share, gnome-weather, baobab, evince, loupe, simple-scan, snapshot, totem,
+   xdg-user-dirs-gtk]

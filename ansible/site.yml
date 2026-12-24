@@ -1,0 +1,39 @@
+# Usage: ansible-playbook site.yml -e machine=macbook [--check --diff] [-e '{"pieces":["desktop"]}']
+- name: Set up this machine
+  hosts: localhost
+  connection: local
+  gather_facts: true
+  vars_prompt:
+    - name: ansible_become_password
+      prompt: Your sudo password
+      private: true
+  vars:
+    ansible_become_flags: "-H -S -k"   # -k: don't leave a cached sudo login that a build script could use
+    dotfiles_dir: "{{ playbook_dir | dirname }}"
+    home: "{{ ansible_facts.user_dir }}"
+    user_name: "{{ ansible_facts.user_id }}"
+    has_systemd: "{{ ansible_facts.service_mgr == 'systemd' }}"
+    backup_suffix: ".bak-{{ ansible_facts.date_time.iso8601_basic_short }}"
+  pre_tasks:
+    - name: Check this is a supported setup
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.distribution == 'Archlinux'
+          - ansible_facts.user_uid != 0
+          - machine is defined
+          - (playbook_dir ~ '/hosts/' ~ machine ~ '.yml') is file
+        fail_msg: "Run as your normal user on Arch Linux with -e machine=<a name from ansible/hosts>."
+    - name: Load the machine's file
+      ansible.builtin.include_vars: "hosts/{{ machine }}.yml"
+    - name: Check the machine only asks for pieces that exist
+      ansible.builtin.assert:
+        that: (playbook_dir ~ '/roles/' ~ item) is directory
+        fail_msg: "There is no piece called {{ item }}."
+      loop: "{{ pieces }}"
+  tasks:
+    - name: Run each piece
+      ansible.builtin.include_role:
+        name: "{{ piece }}"
+      loop: "{{ pieces }}"
+      loop_control:
+        loop_var: piece

@@ -1,0 +1,52 @@
+- name: Check the graphics setting
+  ansible.builtin.assert:
+    that: gpu in desktop_gpu_packages
+    fail_msg: "gpu is '{{ gpu }}', but only {{ desktop_gpu_packages | join(', ') }} are supported so far."
+- name: Desktop packages
+  ansible.builtin.include_tasks: "{{ playbook_dir }}/tasks/packages.yml"
+  vars: { packages: "{{ desktop_packages + desktop_gpu_packages[gpu] }}" }
+- name: Desktop links
+  ansible.builtin.include_tasks: "{{ playbook_dir }}/tasks/links.yml"
+  vars: { links: "{{ desktop_links }}" }
+- name: Start services at boot
+  become: true
+  ansible.builtin.systemd_service: { name: "{{ item }}", enabled: true }
+  loop: "{{ desktop_services }}"
+  when: has_systemd
+  ignore_errors: "{{ ansible_check_mode }}"
+- name: Has a login session been chosen before?
+  become: true
+  ansible.builtin.command: grep -qs ^Session=. /var/lib/AccountsService/users/{{ user_name }}
+  register: session_chosen
+  changed_when: false
+  failed_when: false
+  check_mode: false
+- name: Log in to Hyprland unless something else was chosen
+  become: true
+  community.general.ini_file:
+    path: /var/lib/AccountsService/users/{{ user_name }}
+    section: User
+    option: Session
+    value: hyprland
+    no_extra_spaces: true
+    mode: "0600"
+  when: session_chosen.rc != 0
+- name: Ghostty as the default terminal
+  ansible.builtin.copy: { dest: "{{ home }}/.config/xdg-terminals.list", content: "com.mitchellh.ghostty.desktop\n", mode: "0644" }
+- name: Nautilus opens folders
+  community.general.ini_file:
+    path: "{{ home }}/.config/mimeapps.list"
+    section: Default Applications
+    option: inode/directory
+    value: org.gnome.Nautilus.desktop
+    no_extra_spaces: true
+    mode: "0644"
+- name: GNOME lock and dark mode
+  community.general.dconf: { key: "{{ item.key }}", value: "{{ item.value }}" }
+  loop: "{{ desktop_dconf | dict2items }}"
+  ignore_errors: "{{ ansible_check_mode }}"
+- name: Wallpapers
+  ansible.builtin.command:
+    argv: ["{{ role_path }}/files/wallpapers.sh", "{{ role_path }}/files/wallpapers-keep.txt"]
+    creates: "{{ home }}/Forks/wallpapers"
+  when: desktop_wallpapers

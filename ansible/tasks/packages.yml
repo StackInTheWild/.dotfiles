@@ -1,0 +1,7 @@
+# Installs `packages` from the official repositories. Never removes anything.
+- name: "Install packages"
+  become: true
+  community.general.pacman:
+    name: "{{ packages }}"
+    state: present
+  ignore_errors: "{{ ansible_check_mode }}"   # a preview can't look up packages from a repository it hasn't enabled

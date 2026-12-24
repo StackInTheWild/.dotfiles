@@ -1,0 +1,14 @@
+# Installs `aur_packages`, in order (list AUR packages that others need first).
+# Build scripts come from strangers, so they run as you with no password within reach.
+# Only pacman runs as root.
+- name: List installed packages
+  ansible.builtin.command: pacman -Qq
+  register: installed
+  changed_when: false
+  check_mode: false
+- name: Build and install missing AUR packages
+  ansible.builtin.include_tasks: aur-package.yml
+  loop: "{{ aur_packages | difference(installed.stdout_lines) }}"
+  loop_control:
+    loop_var: aur_name
+  when: not ansible_check_mode

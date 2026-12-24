@@ -1,0 +1,15 @@
+# Look: matches the bar
+theme = Catppuccin Mocha
+font-family = JetBrainsMono Nerd Font
+font-size = 11
+background-opacity = 0.88
+cursor-color = #b4befe
+selection-background = #b4befe
+selection-foreground = #1e1e2e
+window-padding-x = 10
+window-padding-y = 10
+window-decoration = none
+
+# Ctrl+C copies only when text is selected; otherwise it interrupts as usual
+keybind = performable:ctrl+c=copy_to_clipboard
+keybind = ctrl+v=paste_from_clipboard

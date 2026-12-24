@@ -1,0 +1,10 @@
+[Unit]
+Description=Reset the Wi-Fi chip if it did not answer at boot
+After=systemd-udev-trigger.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/wifi-recover
+
+[Install]
+WantedBy=multi-user.target

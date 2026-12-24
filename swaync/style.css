@@ -1,0 +1,22 @@
+@import "/etc/xdg/swaync/style.css";
+:root {
+  --cc-bg: rgba(30, 30, 46, 0.95);
+  --noti-border-color: #45475a;
+  --noti-bg: 30, 30, 46;
+  --noti-bg-alpha: 0.95;
+  --noti-bg-darker: #181825;
+  --noti-bg-hover: #313244;
+  --noti-bg-focus: rgba(69, 71, 90, 0.6);
+  --noti-close-bg: #45475a;
+  --noti-close-bg-hover: #585b70;
+  --text-color: #cdd6f4;
+  --text-color-disabled: #7f849c;
+  --bg-selected: #b4befe;
+  --notification-icon-size: 40px;
+  --notification-shadow: none;
+  --font-size-body: 14px;
+  --font-size-summary: 14px;
+}
+* { font-family: Cantarell; }
+.notification.critical { border-color: #f38ba8; }
+.notification-row .notification-background .notification .notification-default-action { padding: 10px 12px; }

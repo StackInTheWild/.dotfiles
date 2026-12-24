@@ -1,0 +1,129 @@
+// Icons are Nerd Font glyphs written as \u escapes so editors can't mangle them.
+{
+    "layer": "top",
+    "position": "top",
+    "height": 32,
+    "spacing": 0,
+    "reload_style_on_change": true,
+
+    "modules-left": ["hyprland/workspaces", "mpris"],
+    "modules-center": ["clock"],
+    "modules-right": ["custom/vpn", "backlight", "pulseaudio", "network", "custom/battery", "group/more"],
+
+    // Only workspaces in use are listed
+    "hyprland/workspaces": {
+        "format": "{name}{icon}",
+        // terminal, browser, code, files, VPN; other workspaces show only their number.
+        // The leading space separates the icon from the number.
+        "format-icons": {
+            "1": " \udb80\udd8d",
+            "2": " \udb80\ude39",
+            "3": " \udb80\udd69",
+            "4": " \udb80\ude4b",
+            "5": " \udb81\udc98",
+            "default": ""
+        },
+        "sort-by": "number"
+    },
+
+    // Only while something is playing
+    "mpris": {
+        "format": "",
+        "format-playing": "\udb81\udf5a  {title}",
+        "format-paused": "",
+        "format-stopped": "",
+        "title-len": 40,
+        "tooltip-format": "{title}\n{artist}"
+    },
+
+    "clock": {
+        "format": "{:%a %d %b   %H:%M}",
+        "tooltip-format": "{:%A %d %B %Y}",
+        "on-click": "$HOME/.config/waybar/scripts/calendar.py"
+    },
+
+    // Only while a tunnel is up
+    "custom/vpn": {
+        "exec": "$HOME/.config/waybar/scripts/vpn.sh",
+        "return-type": "json",
+        "restart-interval": 5,
+        "hide-empty-text": true
+    },
+
+    // Scroll changes the brightness. The commands match the brightness keys in hyprland.lua:
+    // -n0 lets it go all the way to 0, then USR2 shows the slider.
+    "backlight": {
+        // Shown from 1% up; a screen without brightness control reports 0
+        "states": { "on": 1 },
+        "format": "",
+        "format-on": "<span size='larger'>{icon}</span>\u2002\u2002{percent}%",
+        "format-icons": ["\udb80\udcde", "\udb80\udcdf", "\udb80\udce0"],
+        "tooltip-format": "Brightness {percent}%",
+        "smooth-scrolling-threshold": 1,
+        "on-scroll-up": "brightnessctl -q -n0 set 5%+; systemctl --user kill -s USR2 --kill-whom=main volume-osd",
+        "on-scroll-down": "brightnessctl -q -n0 set 5%-; systemctl --user kill -s USR2 --kill-whom=main volume-osd"
+    },
+
+    // Click mutes, scroll changes the volume, right-click opens the mixer
+    "pulseaudio": {
+        "format": "<span size='larger'>{icon}</span>\u2002\u2002{volume}%",
+        "format-muted": "<span size='larger'>\udb81\udf5f</span>\u2002\u2002{volume}%",
+        "format-icons": {
+            "headphone": "\udb80\udecb",
+            "headset": "\udb80\udecb",
+            "default": ["\udb81\udd7f", "\udb81\udd80", "\udb81\udd7e"]
+        },
+        "tooltip-format": "{desc}\n{volume}%",
+        "scroll-step": 5,
+        "max-volume": 100,
+        "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
+        "on-click-right": "pavucontrol"
+    },
+
+    "network": {
+        "interface": "wl*",
+        "interval": 5,
+        "family": "ipv4_6",
+        "format-wifi": "<span size='larger'>{icon}</span>\u2002\u2002{essid}",
+        "max-length": 24,
+        "format-icons": ["\udb82\udd2f", "\udb82\udd1f", "\udb82\udd22", "\udb82\udd25", "\udb82\udd28"],
+        "format-linked": "\udb82\udd2b",
+        "format-disconnected": "\udb82\udd2e",
+        "format-disabled": "\udb82\udd2e",
+        "tooltip-format-wifi": "Signal {signalStrength}%\n{ipaddr}",
+        "tooltip-format-linked": "Connected, no IP address",
+        "tooltip-format-disconnected": "Wi-Fi disconnected",
+        "tooltip-format-disabled": "Wi-Fi is off",
+        "on-click": "$HOME/.config/waybar/scripts/wifi.sh"
+    },
+
+    // UPower, not sysfs: this Mac's sysfs "capacity" is measured against the
+    // battery's design capacity, so it reads 81 when fully charged.
+    "custom/battery": {
+        "exec": "$HOME/.config/waybar/scripts/battery.sh",
+        "return-type": "json",
+        "restart-interval": 5
+    },
+
+    "group/more": {
+        "orientation": "inherit",
+        "drawer": {
+            "transition-duration": 250,
+            "transition-left-to-right": false,
+            "click-to-reveal": true
+        },
+        "modules": ["custom/more", "custom/power", "custom/lock", "tray"]
+    },
+    "custom/more": { "format": "\udb80\udd41", "tooltip": false },
+    "custom/lock": {
+        "format": "\udb80\udf3e",
+        "tooltip-format": "Lock",
+        "on-click": "loginctl lock-session"
+    },
+    "custom/power": {
+        "format": "\udb81\udc25",
+        "tooltip-format": "Power",
+        "on-click": "$HOME/.config/waybar/scripts/power.sh"
+    },
+    "tray": { "icon-size": 16, "spacing": 10 }
+}

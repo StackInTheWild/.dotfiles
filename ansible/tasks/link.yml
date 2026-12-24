@@ -1,0 +1,20 @@
+# Links link.dest (under home) to link.src (in the repo). Anything already there is kept as a backup.
+- name: "Look at ~/{{ link.dest }}"
+  ansible.builtin.stat:
+    path: "{{ home }}/{{ link.dest }}"
+  register: current
+- name: "Create the folder for ~/{{ link.dest }}"
+  ansible.builtin.file:
+    path: "{{ (home ~ '/' ~ link.dest) | dirname }}"
+    state: directory   # no mode: existing folders keep their permissions
+- name: "Back up the existing ~/{{ link.dest }}"
+  ansible.builtin.command:
+    argv: [mv, -nT, "{{ home }}/{{ link.dest }}", "{{ home }}/{{ link.dest }}{{ backup_suffix }}"]
+  when: current.stat.exists and not (current.stat.islnk and current.stat.lnk_target == link_target)
+  changed_when: true
+- name: "Link ~/{{ link.dest }}"
+  ansible.builtin.file:
+    src: "{{ link_target }}"
+    dest: "{{ home }}/{{ link.dest }}"
+    state: link
+    force: "{{ ansible_check_mode }}"   # in preview mode the backup above has not really happened
