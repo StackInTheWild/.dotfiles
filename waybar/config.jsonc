@@ -53,12 +53,12 @@
     // Scroll changes the brightness. The commands match the brightness keys in hyprland.lua:
     // -n0 lets it go all the way to 0, then USR2 shows the slider.
     "backlight": {
-        "format": "<span size='larger'>{icon}</span>\u2002\u2002{percent}%",
+        // Shown from 1% up; a screen without brightness control reports 0
+        "states": { "on": 1 },
+        "format": "",
+        "format-on": "<span size='larger'>{icon}</span>\u2002\u2002{percent}%",
         "format-icons": ["\udb80\udcde", "\udb80\udcdf", "\udb80\udce0"],
         "tooltip-format": "Brightness {percent}%",
-        // Also what a screen without brightness control reports: show nothing
-        "states": { "none": 0 },
-        "format-none": "",
         "smooth-scrolling-threshold": 1,
         "on-scroll-up": "brightnessctl -q -n0 set 5%+; systemctl --user kill -s USR2 --kill-whom=main volume-osd",
         "on-scroll-down": "brightnessctl -q -n0 set 5%-; systemctl --user kill -s USR2 --kill-whom=main volume-osd"
