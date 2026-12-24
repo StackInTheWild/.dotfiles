@@ -1,0 +1,105 @@
+- name: Enable the multilib repository
+  become: true
+  ansible.builtin.blockinfile:
+    path: /etc/pacman.conf
+    marker: "# {mark} multilib (dotfiles)"
+    block: |
+      [multilib]
+      Include = /etc/pacman.d/mirrorlist
+  when: "'\n[multilib]' not in lookup('ansible.builtin.file', '/etc/pacman.conf')"
+- name: Update the system
+  become: true
+  community.general.pacman:
+    update_cache: true
+    upgrade: "{{ base_upgrade }}"
+  when: base_upgrade
+- name: Base packages
+  ansible.builtin.include_tasks: "{{ playbook_dir }}/tasks/packages.yml"
+  vars: { packages: "{{ base_packages }}" }
+
+- name: Locale, clock and keyboard
+  become: true
+  block:
+    - name: Enable the locale
+      ansible.builtin.lineinfile:
+        path: /etc/locale.gen
+        regexp: "^#?{{ base_locale | regex_escape }} UTF-8"
+        line: "{{ base_locale }} UTF-8"
+      notify: Generate locales
+    - name: Set the locale
+      ansible.builtin.copy: { dest: /etc/locale.conf, content: "LANG={{ base_locale }}\n", mode: "0644" }
+    - name: Set the console keymap
+      ansible.builtin.lineinfile: { path: /etc/vconsole.conf, regexp: "^KEYMAP=", line: "KEYMAP={{ base_keymap }}", create: true, mode: "0644" }
+    - name: Set the time zone
+      ansible.builtin.file: { src: "/usr/share/zoneinfo/{{ base_timezone }}", dest: /etc/localtime, state: link, force: true }
+- name: Compressed swap in memory
+  become: true
+  ansible.builtin.copy: { dest: /etc/systemd/zram-generator.conf, content: "[zram0]\n", mode: "0644", force: false }
+
+- name: See which services exist
+  ansible.builtin.service_facts:
+- name: Turn off ufw, which conflicts with firewalld
+  become: true
+  ansible.builtin.systemd_service: { name: ufw, enabled: false, state: stopped }
+  when: "ansible_facts.services['ufw.service'].status | default('') == 'enabled'"
+- name: Close SSH in the firewall unless this machine runs an SSH server
+  become: true
+  ansible.posix.firewalld:
+    zone: public
+    service: ssh
+    state: disabled
+    permanent: true
+    offline: true
+  when: "ansible_facts.services['sshd.service'].status | default('') != 'enabled'"
+  notify: Reload firewalld
+  ignore_errors: "{{ ansible_check_mode }}"
+- name: Start services at boot
+  become: true
+  ansible.builtin.systemd_service: { name: "{{ item }}", enabled: true }
+  loop: "{{ base_services }}"
+  when: has_systemd
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Is yay installed?
+  ansible.builtin.command: pacman -Qq yay
+  register: yay_check
+  changed_when: false
+  failed_when: false
+  check_mode: false
+- name: Install yay
+  when: yay_check.rc != 0 and not ansible_check_mode
+  block:
+    - name: Folder for building yay
+      ansible.builtin.tempfile: { state: directory, prefix: yay- }
+      register: yay_dir
+    - name: Download the yay recipe
+      ansible.builtin.git: { repo: https://aur.archlinux.org/yay-bin.git, dest: "{{ yay_dir.path }}/yay-bin", version: master }
+    - name: Build yay
+      ansible.builtin.command: { cmd: makepkg --noconfirm, chdir: "{{ yay_dir.path }}/yay-bin" }
+      environment: { PKGDEST: "{{ yay_dir.path }}/out", OPTIONS: "" }
+      changed_when: true
+    - name: Find the built package
+      ansible.builtin.find: { paths: "{{ yay_dir.path }}", patterns: "yay-bin-[0-9]*.pkg.tar*", recurse: true }
+      register: yay_pkg
+    - name: Install the built package
+      become: true
+      community.general.pacman: { name: "{{ yay_pkg.files[0].path }}", state: present }
+  always:
+    - name: Remove the build folder
+      ansible.builtin.file: { path: "{{ yay_dir.path }}", state: absent }
+      when: yay_dir.path is defined
+
+- name: Oh My Zsh
+  ansible.builtin.git: { repo: https://github.com/ohmyzsh/ohmyzsh.git, dest: "{{ home }}/.oh-my-zsh", depth: 1, update: false }
+- name: Neovim config
+  ansible.builtin.git:
+    repo: "{{ base_nvim_repo }}"
+    dest: "{{ home }}/Repositories/kickstart.nvim"
+    version: "{{ base_nvim_branch }}"
+    update: false
+- name: Shell, tmux and Neovim links
+  ansible.builtin.include_tasks: "{{ playbook_dir }}/tasks/links.yml"
+  vars: { links: "{{ base_links }}" }
+- name: Use zsh as the login shell
+  become: true
+  ansible.builtin.user: { name: "{{ user_name }}", shell: /usr/bin/zsh }

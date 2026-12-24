@@ -1,0 +1,17 @@
+base_upgrade: true          # Arch does not support installing onto a half-updated system
+base_timezone: America/Toronto
+base_locale: en_US.UTF-8
+base_keymap: us
+base_packages:
+  [base-devel, git, github-cli, pacman-contrib, reflector, zsh, tmux, fzf, ripgrep, fd, neovim, vim, nano,
+   less, wget, unzip, bind, htop, man-db, xdg-utils, xdg-user-dirs, btrfs-progs, smartmontools,
+   networkmanager, networkmanager-openvpn, firewalld, zram-generator, linux-firmware, wl-clipboard, xclip]
+base_services: [NetworkManager, firewalld, systemd-timesyncd, systemd-oomd, paccache.timer, reflector.timer, fstrim.timer]
+base_links:
+  - { src: zsh/.zshrc, dest: .zshrc }
+  - { src: zsh/.zsh_profile, dest: .zsh_profile }
+  - { src: .tmux.conf, dest: .tmux.conf }
+  - { src: .local/scripts, dest: .local/scripts }
+  - { src: "{{ home }}/Repositories/kickstart.nvim", dest: .config/nvim }
+base_nvim_repo: https://github.com/davidlacasse/kickstart.nvim.git
+base_nvim_branch: wip

@@ -1,0 +1,3 @@
+- name: Gaming packages
+  ansible.builtin.include_tasks: "{{ playbook_dir }}/tasks/packages.yml"
+  vars: { packages: "{{ gaming_packages }}" }

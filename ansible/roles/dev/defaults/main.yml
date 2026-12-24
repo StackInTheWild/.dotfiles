@@ -1,0 +1,5 @@
+dev_docker_group: false     # true = docker without sudo, which gives your programs root-level access
+dev_packages:
+  [docker, docker-compose, nodejs, npm, yarn, go, python-pip, dotnet-sdk, dotnet-sdk-8.0, aspnet-runtime, aspnet-runtime-8.0,
+   postgresql, ansible]
+dev_aur_packages: [pgadmin4-desktop]

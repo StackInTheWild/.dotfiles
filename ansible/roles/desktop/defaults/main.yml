@@ -1,0 +1,30 @@
+desktop_packages:
+  [hyprland, hypridle, hyprlock, hyprpaper, waybar, rofi, swaync, ghostty, kitty, nautilus, gvfs, gvfs-mtp, gvfs-smb, sushi,
+   gdm, gnome-keyring, polkit-kde-agent, xdg-desktop-portal-hyprland, xdg-desktop-portal-gnome, qt5-wayland, qt6-wayland,
+   pipewire, pipewire-alsa, pipewire-pulse, wireplumber, pavucontrol, sof-firmware, alsa-utils, playerctl,
+   bluez, bluez-utils, blueman, network-manager-applet, nm-connection-editor, brightnessctl, upower, grim, slurp,
+   libnotify, python-gobject, gtk3, gtk-layer-shell, python-psutil, jq,
+   cantarell-fonts, noto-fonts, noto-fonts-emoji, ttf-jetbrains-mono-nerd, otf-font-awesome, breeze-icons, adwaita-icon-theme,
+   firefox, firefox-developer-edition, epiphany]
+desktop_gpu_packages:
+  none: [mesa]
+  intel: [mesa, vulkan-intel, intel-media-driver, libva-intel-driver]
+  amd: [mesa, vulkan-radeon]
+desktop_services: [gdm, bluetooth]
+desktop_wallpapers: true
+desktop_links:
+  - { src: hypr, dest: .config/hypr }
+  - { src: "hypr/machines/{{ hypr_machine }}.lua", dest: .config/hypr/machine.lua }
+  - { src: waybar, dest: .config/waybar }
+  - { src: swaync, dest: .config/swaync }
+  - { src: rofi/config.rasi, dest: .config/rofi/config.rasi }
+  - { src: ghostty/config.ghostty, dest: .config/ghostty/config.ghostty }
+  - { src: kitty/kitty.conf, dest: .config/kitty/kitty.conf }
+  - { src: pipewire/switch-on-connect.conf, dest: .config/pipewire/pipewire-pulse.conf.d/switch-on-connect.conf }
+  - { src: applications/firefox-private.desktop, dest: .local/share/applications/firefox-private.desktop }
+  - { src: applications/firefox-developer-edition-private.desktop, dest: .local/share/applications/firefox-developer-edition-private.desktop }
+  - { src: applications/epiphany-private.desktop, dest: .local/share/applications/epiphany-private.desktop }
+desktop_dconf:
+  /org/gnome/desktop/session/idle-delay: "uint32 900"
+  /org/gnome/desktop/screensaver/lock-enabled: "true"
+  /org/gnome/desktop/interface/color-scheme: "'prefer-dark'"

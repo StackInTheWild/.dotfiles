@@ -1,0 +1,16 @@
+# Installs `aur_packages` with yay. sudo gets the password through an askpass helper.
+- name: List installed packages
+  ansible.builtin.command: pacman -Qq
+  register: installed
+  changed_when: false
+  check_mode: false
+- name: "Install AUR packages"
+  ansible.builtin.command:
+    argv: "{{ ['yay', '-S', '--needed', '--noconfirm', '--sudoflags', '-A', '--'] + missing }}"
+  environment:
+    SUDO_ASKPASS: "{{ playbook_dir }}/files/askpass"
+    DOTFILES_SUDO_PASSWORD: "{{ ansible_become_password }}"
+  vars:
+    missing: "{{ aur_packages | difference(installed.stdout_lines) }}"
+  when: missing | length > 0
+  changed_when: true

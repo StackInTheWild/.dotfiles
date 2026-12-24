@@ -8,7 +8,7 @@
 
     "modules-left": ["hyprland/workspaces", "mpris"],
     "modules-center": ["clock"],
-    "modules-right": ["custom/vpn", "pulseaudio", "network", "custom/battery", "group/more"],
+    "modules-right": ["custom/vpn", "backlight", "pulseaudio", "network", "custom/battery", "group/more"],
 
     // Only workspaces in use are listed
     "hyprland/workspaces": {
@@ -50,6 +50,17 @@
         "hide-empty-text": true
     },
 
+    // Scroll changes the brightness. The commands match the brightness keys in hyprland.lua:
+    // -n0 lets it go all the way to 0, then USR2 shows the slider.
+    "backlight": {
+        "format": "<span size='larger'>{icon}</span>\u2002\u2002{percent}%",
+        "format-icons": ["\udb80\udcde", "\udb80\udcdf", "\udb80\udce0"],
+        "tooltip-format": "Brightness {percent}%",
+        "smooth-scrolling-threshold": 1,
+        "on-scroll-up": "brightnessctl -q -n0 set 5%+; systemctl --user kill -s USR2 --kill-whom=main volume-osd",
+        "on-scroll-down": "brightnessctl -q -n0 set 5%-; systemctl --user kill -s USR2 --kill-whom=main volume-osd"
+    },
+
     // Click mutes, scroll changes the volume, right-click opens the mixer
     "pulseaudio": {
         "format": "<span size='larger'>{icon}</span>\u2002\u2002{volume}%",
@@ -67,7 +78,7 @@
     },
 
     "network": {
-        "interface": "wlan0",
+        "interface": "wl*",
         "interval": 5,
         "family": "ipv4_6",
         "format-wifi": "<span size='larger'>{icon}</span>\u2002\u2002{essid}",

@@ -1,8 +1,17 @@
 -- Hyprland config, ported from hyprland.conf (kept beside this file for reference).
 -- API reference: /usr/share/hypr/stubs/hl.meta.lua
 
+---- This machine ----
+-- machine.lua links to one of the files in machines/. Without it, plain defaults apply.
+local found, machine = pcall(require, "machine")
+if not found then
+    if not tostring(machine):find("module 'machine' not found", 1, true) then error(machine) end
+    machine = {}
+end
+local scale = machine.scale or 1
+
 ---- Monitor ----
-hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1.6 })
+hl.monitor({ output = "", mode = "preferred", position = "auto", scale = scale })
 
 ---- Programs ----
 local terminal    = "ghostty"
@@ -28,9 +37,10 @@ hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
 hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")  -- Electron apps draw natively (sharp) instead of through X11
 -- X11 apps draw at the screen's real resolution (sharp) instead of being enlarged. They have to
--- scale themselves, so match these to the monitor scale (1.6).
+-- scale themselves, so Steam gets the monitor scale.
 hl.config({ xwayland = { force_zero_scaling = true } })
-hl.env("STEAM_FORCE_DESKTOPUI_SCALING", "1.6")
+hl.env("STEAM_FORCE_DESKTOPUI_SCALING", tostring(scale))
+for name, value in pairs(machine.env or {}) do hl.env(name, value) end
 
 ---- Look ----
 hl.config({
@@ -142,10 +152,13 @@ run("XF86AudioRaiseVolume", "wpctl set-mute @DEFAULT_AUDIO_SINK@ 0; wpctl set-vo
 run("XF86AudioLowerVolume", "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-" .. osd, held)
 run("XF86AudioMute", "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle", once)
 run("XF86AudioMicMute", "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle", once)
-run("XF86MonBrightnessUp", "brightnessctl s 5%+", held)
-run("XF86MonBrightnessDown", "brightnessctl s 5%-", held)
-run("XF86KbdBrightnessUp", "brightnessctl -d spi::kbd_backlight set +33%", held)
-run("XF86KbdBrightnessDown", "brightnessctl -d spi::kbd_backlight set 33%-", held)
+local brightnessOsd = "; systemctl --user kill -s USR2 --kill-whom=main volume-osd"
+run("XF86MonBrightnessUp", "brightnessctl -q -n0 set 5%+" .. brightnessOsd, held)
+run("XF86MonBrightnessDown", "brightnessctl -q -n0 set 5%-" .. brightnessOsd, held)  -- -n0: may go fully dark
+if machine.kbd_backlight then
+    run("XF86KbdBrightnessUp", "brightnessctl -d " .. machine.kbd_backlight .. " set +33%", held)
+    run("XF86KbdBrightnessDown", "brightnessctl -d " .. machine.kbd_backlight .. " set 33%-", held)
+end
 run("XF86AudioNext", "playerctl next", once)
 run("XF86AudioPause", "playerctl play-pause", once)
 run("XF86AudioPlay", "playerctl play-pause", once)

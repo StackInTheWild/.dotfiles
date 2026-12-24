@@ -1,0 +1,7 @@
+- name: Link config files
+  ansible.builtin.include_tasks: link.yml
+  loop: "{{ links }}"
+  loop_control:
+    loop_var: link
+  vars:
+    link_target: "{{ link.src if link.src.startswith('/') else dotfiles_dir ~ '/' ~ link.src }}"

@@ -1,0 +1,6 @@
+# MacBookPro14,1. The macbook piece (sound, Wi-Fi fix, boot options, no suspend) is still to come.
+pieces: [base, desktop, laptop, gnome, dev, latex, gaming, apps]
+gpu: intel
+hypr_machine: macbook
+laptop_lid_action: lock      # suspend is off on this machine
+dev_docker_group: true       # docker without sudo; gives your programs root-level access

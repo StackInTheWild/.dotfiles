@@ -1,0 +1,11 @@
+- name: Application packages
+  ansible.builtin.include_tasks: "{{ playbook_dir }}/tasks/packages.yml"
+  vars: { packages: "{{ apps_packages }}" }
+- name: Application packages from the AUR
+  ansible.builtin.include_tasks: "{{ playbook_dir }}/tasks/aur.yml"
+  vars: { aur_packages: "{{ apps_aur_packages }}" }
+- name: Printing
+  become: true
+  ansible.builtin.systemd_service: { name: cups.socket, enabled: true }
+  when: has_systemd
+  ignore_errors: "{{ ansible_check_mode }}"

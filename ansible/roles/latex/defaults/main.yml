@@ -1,0 +1,5 @@
+latex_packages:
+  [texlive-basic, texlive-latex, texlive-latexrecommended, texlive-latexextra, texlive-fontsrecommended, texlive-fontsextra,
+   texlive-binextra, texlive-bibtexextra, texlive-context, texlive-fontutils, texlive-formatsextra, texlive-games,
+   texlive-humanities, texlive-luatex, texlive-mathscience, texlive-metapost, texlive-music, texlive-pictures,
+   texlive-plaingeneric, texlive-pstricks, texlive-publishers, texlive-xetex, texstudio]
