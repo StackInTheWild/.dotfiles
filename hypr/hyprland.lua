@@ -142,8 +142,9 @@ run("XF86AudioRaiseVolume", "wpctl set-mute @DEFAULT_AUDIO_SINK@ 0; wpctl set-vo
 run("XF86AudioLowerVolume", "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-" .. osd, held)
 run("XF86AudioMute", "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle", once)
 run("XF86AudioMicMute", "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle", once)
-run("XF86MonBrightnessUp", "brightnessctl s 5%+", held)
-run("XF86MonBrightnessDown", "brightnessctl s 5%-", held)
+local brightnessOsd = "; systemctl --user kill -s USR2 --kill-whom=main volume-osd"
+run("XF86MonBrightnessUp", "brightnessctl -q -n0 set 5%+" .. brightnessOsd, held)
+run("XF86MonBrightnessDown", "brightnessctl -q -n0 set 5%-" .. brightnessOsd, held)  -- -n0: may go fully dark
 run("XF86KbdBrightnessUp", "brightnessctl -d spi::kbd_backlight set +33%", held)
 run("XF86KbdBrightnessDown", "brightnessctl -d spi::kbd_backlight set 33%-", held)
 run("XF86AudioNext", "playerctl next", once)

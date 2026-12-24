@@ -36,7 +36,7 @@ window#waybar {
 
 #mpris { margin-left: 14px; color: @subtext0; }
 
-#custom-vpn, #pulseaudio, #network, #custom-battery,
+#custom-vpn, #backlight, #pulseaudio, #network, #custom-battery,
 #custom-more, #custom-lock, #custom-power, #tray { padding: 0 9px; }
 
 #custom-vpn, #custom-more, #custom-lock, #custom-power { font-size: 16px; }

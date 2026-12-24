@@ -1,16 +1,21 @@
 #!/usr/bin/python3 -I
-"""Volume slider shown at the bottom of the screen for a moment when the volume changes.
+"""Slider shown at the bottom of the screen for a moment when the volume or brightness changes.
 
 Started by hyprland.lua as the user service "volume-osd". It follows the real volume, so it
 appears for the keyboard keys, the bar and the mixer. SIGUSR1 shows it even without a change
 (a volume key pressed at 0 or 100%). Display only: clicks go through it.
+
+Brightness is shown only on SIGUSR2, sent by the brightness keys and the bar. It is not
+followed, because hypridle dims the screen by itself and that should not open the slider.
 """
+import pathlib
 import re
 import signal
 import subprocess
 import sys
 
-signal.signal(signal.SIGUSR1, signal.SIG_IGN)  # a key pressed while we start must not kill us
+for sig in (signal.SIGUSR1, signal.SIGUSR2):
+    signal.signal(sig, signal.SIG_IGN)  # a key pressed while we start must not kill us
 
 import cairo  # noqa: E402
 import gi  # noqa: E402
@@ -22,6 +27,7 @@ from gi.repository import Gdk, Gio, GLib, Gtk, GtkLayerShell  # noqa: E402
 
 SHOW_MS = 1500
 HEADPHONES, MUTED, LEVELS = "\U000f02cb", "\U000f075f", ("\U000f057f", "\U000f0580", "\U000f057e")
+BRIGHTNESS = ("\U000f00de", "\U000f00df", "\U000f00e0")
 
 CSS = b"""
 window { background: none; }
@@ -47,6 +53,16 @@ def read_volume():
         return None
     match = re.match(r"Volume: ([\d.]+)( \[MUTED\])?", out)
     return (round(float(match[1]) * 100), bool(match[2])) if match else None
+
+
+def read_brightness():
+    """Percent of the screen's backlight, or None without one."""
+    for device in pathlib.Path("/sys/class/backlight").glob("*"):
+        try:
+            return round(int((device / "brightness").read_text()) * 100 / int((device / "max_brightness").read_text()))
+        except (OSError, ValueError, ZeroDivisionError):
+            continue
+    return None
 
 
 def on_bluetooth():
@@ -90,7 +106,15 @@ class Osd(Gtk.Window):
             return
         percent, muted = state
         level = HEADPHONES if on_bluetooth() else LEVELS[min(percent * 3 // 100, 2)]
-        self.icon.set_label(MUTED if muted else level)
+        self.present_level(MUTED if muted else level, percent, muted)
+
+    def show_brightness(self):
+        percent = read_brightness()
+        if percent is not None:
+            self.present_level(BRIGHTNESS[min(percent * 3 // 100, 2)], percent)
+
+    def present_level(self, icon, percent, muted=False):
+        self.icon.set_label(icon)
         self.scale.set_value(percent)
         self.value.set_label(f"{percent}%")
         context = self.card.get_style_context()
@@ -112,6 +136,7 @@ def main():
     Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_USER)
     osd = Osd()
     GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGUSR1, lambda: osd.update(force=True) or True)
+    GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGUSR2, lambda: osd.show_brightness() or True)
 
     events = Gio.Subprocess.new(["pactl", "subscribe"], Gio.SubprocessFlags.STDOUT_PIPE)
     lines = Gio.DataInputStream.new(events.get_stdout_pipe())
